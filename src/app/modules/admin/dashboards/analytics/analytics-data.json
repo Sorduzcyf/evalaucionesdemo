@@ -1,0 +1,43 @@
+{
+  "competencias": [
+    { "nombre": "Liderazgo", "puntaje": 82 },
+    { "nombre": "Comunicación", "puntaje": 74 },
+    { "nombre": "Trabajo en equipo", "puntaje": 90 },
+    { "nombre": "Orientación a resultados", "puntaje": 68 },
+    { "nombre": "Innovación", "puntaje": 79 },
+    { "nombre": "Adaptabilidad", "puntaje": 85 },
+    { "nombre": "Gestión del tiempo", "puntaje": 72 },
+    { "nombre": "Servicio al cliente", "puntaje": 88 }
+  ],
+  "evaluaciones": [
+    { "nombre": "Enero 2025", "total": 45 },
+    { "nombre": "Febrero 2025", "total": 52 },
+    { "nombre": "Marzo 2025", "total": 37 },
+    { "nombre": "Abril 2025", "total": 64 },
+    { "nombre": "Mayo 2025", "total": 78 },
+    { "nombre": "Junio 2025", "total": 69 },
+    { "nombre": "Julio 2025", "total": 71 },
+    { "nombre": "Agosto 2025", "total": 83 },
+    { "nombre": "Septiembre 2025", "total": 79 },
+    { "nombre": "Octubre 2025", "total": 88 },
+    { "nombre": "Noviembre 2025", "total": 90 },
+    { "nombre": "Diciembre 2025", "total": 97 }
+  ],
+  "participacion": [
+    { "area": "Ventas", "porcentaje": 92 },
+    { "area": "Recursos Humanos", "porcentaje": 84 },
+    { "area": "Producción", "porcentaje": 76 },
+    { "area": "Finanzas", "porcentaje": 88 },
+    { "area": "Logística", "porcentaje": 81 },
+    { "area": "Desarrollo", "porcentaje": 95 }
+  ],
+  "promedios_area": [
+    { "area": "Administración", "promedio": 81 },
+    { "area": "Comercial", "promedio": 87 },
+    { "area": "Operaciones", "promedio": 78 },
+    { "area": "Soporte Técnico", "promedio": 84 },
+    { "area": "Desarrollo", "promedio": 90 },
+    { "area": "Logística", "promedio": 79 },
+    { "area": "Marketing", "promedio": 86 }
+  ]
+}

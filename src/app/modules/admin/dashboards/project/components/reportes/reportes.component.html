@@ -1,0 +1,102 @@
+<div class="p-6">
+
+    <h2 class="text-2xl font-bold mb-6">Reportes y Consolidado General</h2>
+
+    <!-- FILTROS -->
+    <div class="border rounded p-5 shadow mb-8">
+        <h3 class="text-lg font-semibold mb-3">Filtros</h3>
+
+        <form [formGroup]="form" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+            <!-- Evaluación -->
+            <div>
+                <label class="font-semibold">Evaluación</label>
+                <select class="w-full p-2 border rounded" formControlName="id_evaluacion">
+                    <option [ngValue]="null">Todas</option>
+                    <option *ngFor="let e of evaluaciones" [value]="e.id_evaluacion">
+                        {{ e.nombre }}
+                    </option>
+                </select>
+            </div>
+
+            <!-- Usuario evaluado -->
+            <div>
+                <label class="font-semibold">Evaluado</label>
+                <select class="w-full p-2 border rounded" formControlName="id_usuario_evaluado">
+                    <option [ngValue]="null">Todos</option>
+                    <option *ngFor="let u of usuarios" [value]="u.id_usuario">
+                        {{ u.nombre }}
+                    </option>
+                </select>
+            </div>
+
+            <!-- Competencia -->
+            <div>
+                <label class="font-semibold">Competencia</label>
+                <select class="w-full p-2 border rounded" formControlName="id_competencia">
+                    <option [ngValue]="null">Todas</option>
+                    <option *ngFor="let c of competencias" [value]="c.id_competencia">
+                        {{ c.nombre }}
+                    </option>
+                </select>
+            </div>
+
+        </form>
+
+        <div class="mt-5 flex gap-3">
+            <button
+                class="px-4 py-2 bg-primary text-white rounded"
+                (click)="loadReport()">
+                Aplicar Filtros
+            </button>
+
+            <button
+                class="px-4 py-2 bg-gray-500 text-white rounded"
+                (click)="limpiarFiltros()">
+                Limpiar
+            </button>
+        </div>
+    </div>
+
+
+    <!-- TABLA RESULTADOS -->
+    <div class="border rounded p-5 shadow">
+        <h3 class="text-lg font-semibold mb-3">Resultados Consolidados</h3>
+
+        <table class="min-w-full bg-white border rounded shadow">
+            <thead class="bg-gray-100">
+                <tr>
+                    <th class="p-2">Evaluación</th>
+                    <th class="p-2">Evaluado</th>
+                    <th class="p-2">Competencia</th>
+                    <th class="p-2">Promedio</th>
+                    <th class="p-2">Ponderado</th>
+                    <th class="p-2">Global</th>
+                    <th class="p-2">Fecha</th>
+                </tr>
+            </thead>
+
+         <tbody>
+    <tr *ngFor="let r of resultados" class="border-t">
+        <td class="p-2">
+            {{ getEvaluacionNombre(r.id_evaluacion) }}
+        </td>
+
+        <td class="p-2">
+            {{ getUsuarioNombre(r.id_usuario_evaluado) }}
+        </td>
+
+        <td class="p-2">
+            {{ getCompetenciaNombre(r.id_competencia) }}
+        </td>
+
+        <td class="p-2">{{ r.puntaje_promedio }}</td>
+        <td class="p-2">{{ r.puntaje_ponderado }}</td>
+        <td class="p-2">{{ r.puntaje_global }}</td>
+        <td class="p-2">{{ r.fecha_calculo }}</td>
+    </tr>
+</tbody>
+</table>
+</div>
+</div>
+

@@ -1,6 +1,9 @@
+/* eslint-disable */
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
-import { NotesListComponent } from 'app/modules/admin/apps/notes/list/list.component';
-import { NotesComponent } from 'app/modules/admin/apps/notes/notes.component';
+import { NotesComponent } from './notes.component';
+import { NotesService } from './notes.service';
+import { ListComponent } from './list/list.component';
 
 export default [
     {
@@ -9,8 +12,18 @@ export default [
         children: [
             {
                 path: '',
-                component: NotesListComponent,
+                component: ListComponent,
+                resolve: {
+                    tipos: () =>
+                        inject(NotesService).getTiposEvaluacion({
+                            search: '',
+                            status: 'TODOS',
+                            page: 0,
+                            size: 10,
+                        }),
+                },
             },
+            // Aquí podrías añadir rutas de detalle / edición
         ],
     },
 ] as Routes;

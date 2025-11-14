@@ -1,3 +1,4 @@
+/* eslint-disable */
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { FinanceComponent } from 'app/modules/admin/dashboards/finance/finance.component';
@@ -7,8 +8,9 @@ export default [
     {
         path: '',
         component: FinanceComponent,
+        // Resolver simple para precargar usuarios
         resolve: {
-            data: () => inject(FinanceService).getData(),
+            usuarios: () => inject(FinanceService).getUsuarios(),
         },
     },
 ] as Routes;

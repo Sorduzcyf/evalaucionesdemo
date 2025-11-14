@@ -1,0 +1,126 @@
+<div class="p-6">
+    <h2 class="text-2xl font-bold mb-4">Administrar Evaluaciones</h2>
+
+    <!-- FORM -->
+    <form [formGroup]="form" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+
+        <!-- NOMBRE -->
+        <div>
+            <label class="font-semibold">Nombre</label>
+            <input class="w-full p-2 border rounded" formControlName="nombre" />
+        </div>
+
+        <!-- DESCRIPCIÓN -->
+        <div>
+            <label class="font-semibold">Descripción</label>
+            <input class="w-full p-2 border rounded" formControlName="descripcion" />
+        </div>
+
+        <!-- TIPO DE EVALUACIÓN -->
+        <div>
+            <label class="font-semibold">Tipo de Evaluación</label>
+            <select class="w-full p-2 border rounded" formControlName="id_tipoevaluacion">
+                <option *ngFor="let tipo of tiposEvaluacion" [value]="tipo.id_tipoevaluacion">
+                    {{ tipo.nombre }}
+                </option>
+            </select>
+        </div>
+
+        <!-- FECHA INICIO -->
+        <div>
+            <label>Fecha Inicio</label>
+            <input type="date" class="w-full p-2 border rounded" formControlName="fecha_inicio" />
+        </div>
+
+        <!-- FECHA CIERRE -->
+        <div>
+            <label>Fecha Cierre</label>
+            <input type="date" class="w-full p-2 border rounded" formControlName="fecha_cierre" />
+        </div>
+
+        <!-- ANONIMATO -->
+        <div class="flex items-center mt-2">
+            <input type="checkbox" formControlName="anonimato" class="mr-2" />
+            <label>Evaluación anónima</label>
+        </div>
+    </form>
+
+    <!-- ✅ NUEVO BLOQUE: PREGUNTAS Y COMPETENCIAS -->
+    <div class="mt-6 border-t pt-4">
+        <h3 class="text-xl font-semibold mb-3">Preguntas por Competencia</h3>
+
+        <div *ngFor="let comp of competencias" class="mb-4 border rounded p-3 bg-gray-50">
+            <h4 class="font-semibold text-lg mb-2 text-primary">{{ comp.nombre }}</h4>
+
+            <!-- 🔧 Recorremos las preguntas filtradas por competencia -->
+            <div *ngFor="let preg of getPreguntasByCompetencia(comp.id_competencia)"
+                 class="flex items-center mb-1">
+                <input
+                    type="checkbox"
+                    [(ngModel)]="preg.seleccionada"
+                    name="pregunta_{{preg.id_pregunta}}"
+                    class="mr-2" />
+                <label>{{ preg.texto_pregunta }}</label>
+            </div>
+        </div>
+    </div>
+    <!-- ✅ FIN NUEVO BLOQUE -->
+
+    <!-- BUTTONS -->
+    <div class="flex gap-3 mb-6">
+        <button
+            class="px-4 py-2 bg-primary text-white rounded"
+            *ngIf="!editing"
+            (click)="create()">
+            Crear evaluación
+        </button>
+
+        <button
+            class="px-4 py-2 bg-amber-500 text-white rounded"
+            *ngIf="editing"
+            (click)="update()">
+            Guardar cambios
+        </button>
+
+        <button
+            class="px-4 py-2 bg-gray-400 text-white rounded"
+            *ngIf="editing"
+            (click)="cancel()">
+            Cancelar
+        </button>
+    </div>
+
+    <!-- TABLE -->
+    <table class="min-w-full bg-white border rounded shadow">
+        <thead class="bg-gray-100">
+            <tr>
+                <th class="p-2">Nombre</th>
+                <th class="p-2">Descripción</th>
+                <th class="p-2">Tipo</th>
+                <th class="p-2">Inicio</th>
+                <th class="p-2">Cierre</th>
+                <th class="p-2">Anonimato</th>
+                <th class="p-2 text-center">Acciones</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            <tr *ngFor="let item of evaluaciones" class="border-t">
+                <td class="p-2">{{ item.nombre }}</td>
+                <td class="p-2">{{ item.descripcion }}</td>
+                <td class="p-2">{{ item.tipo_nombre || 'Sin tipo' }}</td>
+                <td class="p-2">{{ item.fecha_inicio }}</td>
+                <td class="p-2">{{ item.fecha_cierre }}</td>
+                <td class="p-2">{{ item.anonimato ? 'Sí' : 'No' }}</td>
+
+                <td class="p-2 flex gap-2 justify-center">
+                    <button class="px-3 py-1 bg-blue-500 text-white rounded"
+                            (click)="edit(item)">Editar</button>
+
+                    <button class="px-3 py-1 bg-red-500 text-white rounded"
+                            (click)="delete(item.id_evaluacion)">Eliminar</button>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>

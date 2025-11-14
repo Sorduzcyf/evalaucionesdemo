@@ -40,7 +40,7 @@ export class UnlockSessionSplitScreenReversedComponent implements OnInit {
         type: 'success',
         message: '',
     };
-    name: string = 'Brian Hughes';
+    name: string = 'Usuario Tal';
     showAlert: boolean = false;
     unlockSessionForm: UntypedFormGroup;
 

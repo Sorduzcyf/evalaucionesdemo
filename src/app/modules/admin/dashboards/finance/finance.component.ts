@@ -1,173 +1,242 @@
-import { CurrencyPipe, DatePipe, NgClass } from '@angular/common';
+/* eslint-disable */
 import {
-    AfterViewInit,
     ChangeDetectionStrategy,
+    ChangeDetectorRef,
     Component,
     OnDestroy,
     OnInit,
     ViewChild,
     ViewEncapsulation,
 } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
-import { MatMenuModule } from '@angular/material/menu';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSort, MatSortModule } from '@angular/material/sort';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
-import { FinanceService } from 'app/modules/admin/dashboards/finance/finance.service';
-import { ApexOptions, NgApexchartsModule } from 'ng-apexcharts';
+import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
+import { MatSort, MatSortModule } from '@angular/material/sort';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatMenuModule } from '@angular/material/menu';
+import { FormsModule } from '@angular/forms';
+
 import { Subject, takeUntil } from 'rxjs';
+
+import {
+    Entidad,
+    UsuarioUI,
+    UsuariosMetrics,
+} from './finance.types';
+import { FinanceService } from './finance.service';
 
 @Component({
     selector: 'finance',
+    standalone: true,
     templateUrl: './finance.component.html',
     encapsulation: ViewEncapsulation.None,
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
+        CommonModule,
         MatButtonModule,
         MatIconModule,
-        MatMenuModule,
-        MatDividerModule,
-        NgApexchartsModule,
+        MatFormFieldModule,
+        MatInputModule,
+        MatSelectModule,
         MatTableModule,
+        MatPaginatorModule,
         MatSortModule,
-        NgClass,
-        MatProgressBarModule,
-        CurrencyPipe,
-        DatePipe,
+        MatButtonToggleModule,
+        MatTooltipModule,
+        MatMenuModule,
+        FormsModule
     ],
 })
-export class FinanceComponent implements OnInit, AfterViewInit, OnDestroy {
-    @ViewChild('recentTransactionsTable', { read: MatSort })
-    recentTransactionsTableMatSort: MatSort;
+export class FinanceComponent implements OnInit, OnDestroy {
+    // Datos
+    usuarios: UsuarioUI[] = [];
+    entidades: Entidad[] = [];
 
-    data: any;
-    accountBalanceOptions: ApexOptions;
-    recentTransactionsDataSource: MatTableDataSource<any> =
-        new MatTableDataSource();
-    recentTransactionsTableColumns: string[] = [
-        'transactionId',
-        'date',
-        'name',
-        'amount',
-        'status',
+    // DataSource para la tabla
+    dataSource = new MatTableDataSource<UsuarioUI>([]);
+
+    displayedColumns: string[] = [
+        'nombre',
+        'correo',
+        'entidad',
+        'estado',
+        'fecha_creacion',
+        'ultimo_login',
+        'acciones',
     ];
-    private _unsubscribeAll: Subject<any> = new Subject<any>();
 
-    /**
-     * Constructor
-     */
-    constructor(private _financeService: FinanceService) {}
+    // Filtros
+    selectedEntidadId: number | 'all' = 'all';
+    selectedEstado: 'all' | 'ACTIVO' | 'INACTIVO' = 'all';
+    searchTerm = '';
 
-    // -----------------------------------------------------------------------------------------------------
-    // @ Lifecycle hooks
-    // -----------------------------------------------------------------------------------------------------
+    // Métricas
+    metrics: UsuariosMetrics = {
+        totalUsuarios: 0,
+        usuariosActivos: 0,
+        usuariosInactivos: 0,
+    };
 
-    /**
-     * On init
-     */
+    // Referencias tabla
+    @ViewChild(MatPaginator) paginator!: MatPaginator;
+    @ViewChild(MatSort) sort!: MatSort;
+
+    private _unsubscribeAll = new Subject<void>();
+
+    constructor(
+        private _financeService: FinanceService,
+        private _changeDetectorRef: ChangeDetectorRef
+    ) {}
+
+    // ---------------------------------------------------------------------
+    // Ciclo de vida
+    // ---------------------------------------------------------------------
+
     ngOnInit(): void {
-        // Get the data
-        this._financeService.data$
+        // Carga usuarios (el resolver ya la dispara, pero igualmente nos
+        // suscribimos al BehaviorSubject para tener los cambios).
+        this._financeService.usuarios$
             .pipe(takeUntil(this._unsubscribeAll))
-            .subscribe((data) => {
-                // Store the data
-                this.data = data;
+            .subscribe((usuarios) => {
+                this.usuarios = usuarios;
+                this._buildTable();
+                this._updateMetrics();
+                this._changeDetectorRef.markForCheck();
+            });
 
-                // Store the table data
-                this.recentTransactionsDataSource.data =
-                    data.recentTransactions;
+        // Si por alguna razón el resolver no se ejecuta,
+        // garantizamos la carga inicial aquí.
+        this._financeService.getUsuarios().subscribe();
 
-                // Prepare the chart data
-                this._prepareChartData();
+        // Cargar entidades para el filtro
+        this._financeService
+            .getEntidades()
+            .pipe(takeUntil(this._unsubscribeAll))
+            .subscribe((entidades) => {
+                this.entidades = entidades;
+                this._changeDetectorRef.markForCheck();
             });
     }
 
-    /**
-     * After view init
-     */
-    ngAfterViewInit(): void {
-        // Make the data source sortable
-        this.recentTransactionsDataSource.sort =
-            this.recentTransactionsTableMatSort;
-    }
-
-    /**
-     * On destroy
-     */
     ngOnDestroy(): void {
-        // Unsubscribe from all subscriptions
-        this._unsubscribeAll.next(null);
+        this._unsubscribeAll.next();
         this._unsubscribeAll.complete();
     }
 
-    // -----------------------------------------------------------------------------------------------------
-    // @ Public methods
-    // -----------------------------------------------------------------------------------------------------
+    // ---------------------------------------------------------------------
+    // Helpers
+    // ---------------------------------------------------------------------
 
-    /**
-     * Track by function for ngFor loops
-     *
-     * @param index
-     * @param item
-     */
-    trackByFn(index: number, item: any): any {
-        return item.id || index;
+    private _buildTable(): void {
+        this.dataSource = new MatTableDataSource<UsuarioUI>([...this.usuarios]);
+
+        if (this.paginator) {
+            this.dataSource.paginator = this.paginator;
+        }
+        if (this.sort) {
+            this.dataSource.sort = this.sort;
+        }
+
+        this._applyFilters();
     }
 
-    // -----------------------------------------------------------------------------------------------------
-    // @ Private methods
-    // -----------------------------------------------------------------------------------------------------
+    private _updateMetrics(): void {
+        this.metrics = this._financeService.calcularMetrics(this.usuarios);
+    }
 
-    /**
-     * Prepare the chart data from the data
-     *
-     * @private
-     */
-    private _prepareChartData(): void {
-        // Account balance
-        this.accountBalanceOptions = {
-            chart: {
-                animations: {
-                    speed: 400,
-                    animateGradually: {
-                        enabled: false,
-                    },
-                },
-                fontFamily: 'inherit',
-                foreColor: 'inherit',
-                width: '100%',
-                height: '100%',
-                type: 'area',
-                sparkline: {
-                    enabled: true,
-                },
-            },
-            colors: ['#A3BFFA', '#667EEA'],
-            fill: {
-                colors: ['#CED9FB', '#AECDFD'],
-                opacity: 0.5,
-                type: 'solid',
-            },
-            series: this.data.accountBalance.series,
-            stroke: {
-                curve: 'straight',
-                width: 2,
-            },
-            tooltip: {
-                followCursor: true,
-                theme: 'dark',
-                x: {
-                    format: 'MMM dd, yyyy',
-                },
-                y: {
-                    formatter: (value): string => value + '%',
-                },
-            },
-            xaxis: {
-                type: 'datetime',
-            },
+    // ---------------------------------------------------------------------
+    // Filtros
+    // ---------------------------------------------------------------------
+
+    onEntidadChange(entidadId: number | 'all'): void {
+        this.selectedEntidadId = entidadId;
+        this._applyFilters();
+    }
+
+    onEstadoFilterChange(estado: 'all' | 'ACTIVO' | 'INACTIVO'): void {
+        this.selectedEstado = estado;
+        this._applyFilters();
+    }
+
+    onSearchChange(term: string): void {
+        this.searchTerm = term.toLowerCase();
+        this._applyFilters();
+    }
+
+    private _applyFilters(): void {
+        const term = this.searchTerm;
+        const entidadId = this.selectedEntidadId;
+        const estado = this.selectedEstado;
+
+        this.dataSource.filterPredicate = (item: UsuarioUI, _filter: string) => {
+            const matchesSearch =
+                !term ||
+                item.nombre.toLowerCase().includes(term) ||
+                item.correo.toLowerCase().includes(term) ||
+                (item.entidadNombre ?? '').toLowerCase().includes(term);
+
+            const matchesEntidad =
+                entidadId === 'all' || item.entidadNombre === this._getEntidadNombre(entidadId);
+
+            const matchesEstado =
+                estado === 'all' ||
+                item.estadoTexto === estado;
+
+            return matchesSearch && matchesEntidad && matchesEstado;
         };
+
+        // Disparar el filterPredicate
+        this.dataSource.filter = Math.random().toString();
+    }
+
+    private _getEntidadNombre(id_entidad: number | 'all'): string {
+        if (id_entidad === 'all') return 'Todas';
+        return (
+            this.entidades.find((e) => e.id_entidad === id_entidad)?.nombre ??
+            'Sin entidad'
+        );
+    }
+
+    // ---------------------------------------------------------------------
+    // Acciones (CRUD – se conectan luego a DataSnap)
+    // ---------------------------------------------------------------------
+
+    crearUsuario(): void {
+        // Aquí normalmente mostrarías un dialog o un formulario.
+        this._financeService
+            .crearUsuario({
+                nombre: 'Nuevo usuario',
+                correo: `nuevo${Date.now()}@demo.com`,
+                activo: 1,
+                id_status: 1,
+            })
+            .subscribe();
+    }
+
+    editarUsuario(usuario: UsuarioUI): void {
+        // Placeholder: cambia solo el nombre para visualizar
+        this._financeService
+            .actualizarUsuario(usuario.id_usuario, {
+                nombre: usuario.nombre + ' (editado)',
+            })
+            .subscribe();
+    }
+
+    eliminarUsuario(usuario: UsuarioUI): void {
+        if (!confirm(`¿Eliminar al usuario "${usuario.nombre}"?`)) {
+            return;
+        }
+
+        this._financeService.eliminarUsuario(usuario.id_usuario).subscribe();
+    }
+
+    trackById(index: number, item: UsuarioUI): number {
+        return item.id_usuario ?? index;
     }
 }

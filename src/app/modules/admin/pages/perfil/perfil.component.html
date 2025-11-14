@@ -1,0 +1,410 @@
+<div class="flex min-w-0 flex-auto flex-col">
+    <div class="bg-card flex flex-col shadow">
+        <div>
+            <img
+                class="h-40 object-cover lg:h-80"
+                src="images/pages/profile/cover.jpg"
+                alt="Imagen de Portada de Evaluaciones"
+            />
+        </div>
+
+        <div
+            class="bg-card mx-auto flex w-full max-w-5xl flex-0 flex-col items-center px-8 lg:h-18 lg:flex-row"
+        >
+            <div class="-mt-26 rounded-full lg:-mt-22">
+                <img
+                    class="ring-bg-card h-32 w-32 rounded-full ring-4"
+                    src="images/avatars/male-04.jpg"
+                    alt="Avatar del Evaluador"
+                />
+            </div>
+
+            <div
+                class="mt-4 flex flex-col items-center lg:ml-8 lg:mt-0 lg:items-start"
+            >
+                <div class="text-lg font-bold leading-none">Usuario Tal</div>
+                <div class="text-secondary">Analista de RRHH | Departamento de TI</div>
+            </div>
+
+            <div class="mx-8 hidden h-8 border-l-2 lg:flex"></div>
+
+            <div class="mt-6 flex items-center space-x-6 lg:mt-0">
+                <div class="flex flex-col items-center">
+                    <span class="font-bold">8</span>
+                    <span class="text-secondary text-sm font-medium"
+                        >EVAL. PENDIENTES</span
+                    >
+                </div>
+                <div class="flex flex-col items-center">
+                    <span class="font-bold">12</span>
+                    <span class="text-secondary text-sm font-medium"
+                        >EVAL. COMPLETADAS</span
+                    >
+                </div>
+            </div>
+
+            <div
+                class="mb-4 mt-8 flex items-center space-x-6 lg:m-0 lg:ml-auto"
+            >
+                <a class="font-medium" [routerLink]="['./']"> Inicio </a>
+                <a class="text-secondary" [routerLink]="['./']"> Mis Evaluaciones </a>
+                <a class="text-secondary" [routerLink]="['./']"> Resultados </a>
+                <a class="text-secondary" [routerLink]="['./']"> Ayuda </a>
+            </div>
+        </div>
+    </div>
+
+    <div
+        class="mx-auto flex w-full max-w-5xl flex-auto justify-center p-6 sm:p-8"
+    >
+        <div class="mr-8 hidden flex-col items-start lg:flex">
+
+            <fuse-card class="flex w-full max-w-80 flex-col p-8">
+                <div class="text-2xl font-semibold leading-tight">Mi Rol en el Proceso</div>
+                <div class="mt-4">
+                    Como Analista de Recursos Humanos, mi rol es facilitar y revisar
+                    las evaluaciones asignadas, asegurando la **confidencialidad** y
+                    la **objetividad** de los resultados.
+                    <br /><br />
+                    Dispongo de 5 días hábiles para completar cada evaluación asignada.
+                </div>
+                <hr class="my-6 w-full border-t" />
+                <div class="flex flex-col">
+                    <div class="flex items-center">
+                        <mat-icon
+                            class="mr-3 icon-size-5"
+                            [svgIcon]="'heroicons_solid:building-office'"
+                        ></mat-icon>
+                        <span class="leading-none">ACME Corp.</span>
+                    </div>
+                    <div class="mt-4 flex items-center">
+                        <mat-icon
+                            class="mr-3 icon-size-5"
+                            [svgIcon]="'heroicons_solid:briefcase'"
+                        ></mat-icon>
+                        <span class="leading-none"
+                            >Lead UX Designer (Rol Evaluado)</span
+                        >
+                    </div>
+                    <div class="mt-4 flex items-center">
+                        <mat-icon
+                            class="mr-3 icon-size-5"
+                            [svgIcon]="'heroicons_solid:calendar'"
+                        ></mat-icon>
+                        <span class="leading-none">Fecha de Próxima Evaluación: Octubre 2026</span>
+                    </div>
+                </div>
+                <a
+                    class="mt-8 px-6"
+                    mat-flat-button
+                    [color]="'primary'"
+                    [routerLink]="['./']"
+                >
+                    Ver Políticas de Evaluación
+                </a>
+            </fuse-card>
+
+            <fuse-card
+                class="mt-8 flex w-full max-w-80 flex-col px-8 pb-4 pt-6"
+            >
+                <div class="flex items-center justify-between">
+                    <div class="text-2xl font-semibold leading-tight">
+                        Evaluados en mi Rueda 360
+                    </div>
+                    <div class="-mr-3">
+                        <button
+                            mat-icon-button
+                            [matMenuTriggerFor]="listCard08Menu"
+                        >
+                            <mat-icon
+                                class="icon-size-5"
+                                [svgIcon]="'heroicons_solid:ellipsis-vertical'"
+                            ></mat-icon>
+                        </button>
+                        <mat-menu #listCard08Menu="matMenu">
+                            <button mat-menu-item>Ver detalles de la rueda</button>
+                        </mat-menu>
+                    </div>
+                </div>
+                <div class="flex flex-col">
+                    <div class="mt-6 flex justify-between">
+                        <img
+                            class="h-14 w-14 rounded-full"
+                            src="images/avatars/female-01.jpg"
+                            alt="Evaluador 1"
+                        />
+                        <img
+                            class="h-14 w-14 rounded-full"
+                            src="images/avatars/male-01.jpg"
+                            alt="Evaluador 2"
+                        />
+                        <img
+                            class="h-14 w-14 rounded-full"
+                            src="images/avatars/male-02.jpg"
+                            alt="Evaluador 3"
+                        />
+                        <img
+                            class="h-14 w-14 rounded-full"
+                            src="images/avatars/female-02.jpg"
+                            alt="Evaluador 4"
+                        />
+                    </div>
+                    <div class="mt-3 flex justify-between">
+                        <img
+                            class="h-14 w-14 rounded-full"
+                            src="images/avatars/female-03.jpg"
+                            alt="Evaluador 5"
+                        />
+                        <img
+                            class="h-14 w-14 rounded-full"
+                            src="images/avatars/female-04.jpg"
+                            alt="Evaluador 6"
+                        />
+                        <img
+                            class="h-14 w-14 rounded-full"
+                            src="images/avatars/male-03.jpg"
+                            alt="Evaluador 7"
+                        />
+                        <div class="h-14 w-14 rounded-full flex items-center justify-center bg-gray-200 text-sm font-medium">+12</div>
+                    </div>
+                </div>
+                <div class="-mx-3 mt-6 flex items-center">
+                    <a
+                        class="px-3"
+                        mat-button
+                        [color]="'primary'"
+                        [routerLink]="['./']"
+                    >
+                        Ver todos los evaluadores
+                    </a>
+                </div>
+            </fuse-card>
+
+            <fuse-card
+                class="mt-8 flex w-full max-w-80 flex-col px-8 pb-4 pt-6"
+            >
+                <div class="flex items-center justify-between">
+                    <div class="text-2xl font-semibold leading-tight">
+                        Documentos de Interés
+                    </div>
+                    <div class="-mr-3">
+                        <button
+                            mat-icon-button
+                            [matMenuTriggerFor]="listCard09Menu"
+                        >
+                            <mat-icon
+                                class="icon-size-5"
+                                [svgIcon]="'heroicons_solid:ellipsis-vertical'"
+                            ></mat-icon>
+                        </button>
+                        <mat-menu #listCard09Menu="matMenu">
+                            <button mat-menu-item>Buscar Documento</button>
+                        </mat-menu>
+                    </div>
+                </div>
+                <div class="flex flex-col">
+                    <div class="mt-6 flex justify-between">
+                        <mat-icon class="text-gray-500 w-14 h-14" [svgIcon]="'heroicons_solid:document-text'"></mat-icon>
+                        <mat-icon class="text-gray-500 w-14 h-14" [svgIcon]="'heroicons_solid:chart-bar'"></mat-icon>
+                        <mat-icon class="text-gray-500 w-14 h-14" [svgIcon]="'heroicons_solid:book-open'"></mat-icon>
+                        <mat-icon class="text-gray-500 w-14 h-14" [svgIcon]="'heroicons_solid:clipboard-document'"></mat-icon>
+                    </div>
+                    <div class="mt-3 flex justify-between">
+                        <div class="text-xs text-center w-14">Manual 360</div>
+                        <div class="text-xs text-center w-14">Resultados Globales</div>
+                        <div class="text-xs text-center w-14">Modelo de Competencias</div>
+                        <div class="text-xs text-center w-14">Cuestionario Clima</div>
+                    </div>
+                </div>
+                <div class="-mx-3 mt-6 flex items-center">
+                    <a
+                        class="px-3"
+                        mat-button
+                        [color]="'primary'"
+                        [routerLink]="['./']"
+                    >
+                        Ver biblioteca completa
+                    </a>
+                </div>
+            </fuse-card>
+
+            <fuse-card
+                class="mt-8 flex w-full max-w-80 flex-col px-8 pb-4 pt-6"
+            >
+                <div class="flex items-center justify-between">
+                    <div class="text-2xl font-semibold leading-tight">
+                        Historial de Actividad
+                    </div>
+                    <div class="-mr-3">
+                        <button
+                            mat-icon-button
+                            [matMenuTriggerFor]="listCard04Menu"
+                        >
+                            <mat-icon
+                                class="icon-size-5"
+                                [svgIcon]="'heroicons_solid:ellipsis-vertical'"
+                            ></mat-icon>
+                        </button>
+                        <mat-menu #listCard04Menu="matMenu">
+                            <button mat-menu-item>Filtrar historial</button>
+                        </mat-menu>
+                    </div>
+                </div>
+                <div class="mt-5 flex flex-col">
+                    <div class="flex">
+                        <mat-icon class="mr-4 h-10 w-10 text-green-500" [svgIcon]="'heroicons_solid:check-circle'"></mat-icon>
+                        <div class="flex min-w-0 flex-col">
+                            <div class="leading-tight">
+                                Has completado la **Evaluación de Desempeño** para **Laura Morales**.
+                            </div>
+                            <div
+                                class="text-secondary mt-2 text-md leading-none"
+                            >
+                                Hace 4 minutos
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-8 flex">
+                        <mat-icon class="mr-4 h-10 w-10 text-blue-500" [svgIcon]="'heroicons_solid:user-group'"></mat-icon>
+                        <div class="flex min-w-0 flex-col">
+                            <div class="leading-tight">
+                                Se te ha asignado la **Evaluación 360** para el equipo de **Marketing**.
+                            </div>
+                            <div
+                                class="text-secondary mt-2 text-md leading-none"
+                            >
+                                Hace 25 minutos
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-8 flex">
+                        <mat-icon class="mr-4 h-10 w-10 text-yellow-500" [svgIcon]="'heroicons_solid:exclamation-triangle'"></mat-icon>
+                        <div class="flex min-w-0 flex-col">
+                            <div class="leading-tight">
+                                **¡Alerta!** La fecha límite para la Evaluación de **Clima Organizacional** vence mañana.
+                            </div>
+                            <div
+                                class="text-secondary mt-2 text-md leading-none"
+                            >
+                                Hace 3 horas
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="-mx-3 mt-6 flex items-center">
+                    <a
+                        class="px-3"
+                        mat-button
+                        [color]="'primary'"
+                        [routerLink]="['./']"
+                    >
+                        Ver historial completo
+                    </a>
+                </div>
+            </fuse-card>
+        </div>
+
+        <div class="flex flex-col items-start">
+
+            <fuse-card class="flex w-full max-w-140 flex-col p-6 pb-6 sm:p-8">
+                <div class="text-xl font-semibold">Evaluaciones Pendientes</div>
+                <div class="mt-8 flex flex-col items-start sm:flex-row">
+                    <div class="flex flex-col w-full space-y-4">
+                        <div class="flex items-center justify-between p-4 border rounded-lg bg-gray-50">
+                            <div class="flex items-center">
+                                <mat-icon class="mr-3 text-red-600" [svgIcon]="'heroicons_solid:fire'"></mat-icon>
+                                <div>
+                                    <div class="font-medium">Evaluación de Competencias (Liderazgo)</div>
+                                    <div class="text-sm text-secondary">A evaluar: **Andrés Pérez** | Vence: 18/11/2025</div>
+                                </div>
+                            </div>
+                            <button mat-flat-button [color]="'warn'" [routerLink]="['./']">
+                                <mat-icon class="icon-size-5" [svgIcon]="'heroicons_solid:arrow-right-circle'"></mat-icon>
+                                <span class="ml-1">INICIAR</span>
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-between p-4 border rounded-lg">
+                            <div class="flex items-center">
+                                <mat-icon class="mr-3 text-blue-600" [svgIcon]="'heroicons_solid:user-group'"></mat-icon>
+                                <div>
+                                    <div class="font-medium">Evaluación de Clima Organizacional</div>
+                                    <div class="text-sm text-secondary">Individual | Vence: 25/11/2025</div>
+                                </div>
+                            </div>
+                            <button mat-button [color]="'primary'" [routerLink]="['./']">
+                                <mat-icon class="icon-size-5" [svgIcon]="'heroicons_solid:arrow-right-circle'"></mat-icon>
+                                <span class="ml-1">Continuar</span>
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-between p-4 border rounded-lg">
+                            <div class="flex items-center">
+                                <mat-icon class="mr-3 text-purple-600" [svgIcon]="'heroicons_solid:sparkles'"></mat-icon>
+                                <div>
+                                    <div class="font-medium">Evaluación 360 (Auto-evaluación)</div>
+                                    <div class="text-sm text-secondary">Propia | Vence: 01/12/2025</div>
+                                </div>
+                            </div>
+                            <button mat-button [color]="'accent'" [routerLink]="['./']">
+                                <mat-icon class="icon-size-5" [svgIcon]="'heroicons_solid:arrow-right-circle'"></mat-icon>
+                                <span class="ml-1">Completar</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="-mx-3 mt-6 flex items-center justify-end sm:mt-8">
+                    <a
+                        class="px-3"
+                        mat-button
+                        [color]="'primary'"
+                        [routerLink]="['./']"
+                    >
+                        Ver todas las evaluaciones
+                    </a>
+                </div>
+            </fuse-card>
+
+            <fuse-card class="flex w-full max-w-140 flex-col p-6 pb-6 sm:p-8 mt-8">
+                <div class="text-xl font-semibold">📊 Mis Resultados Recientes (Ejemplo)</div>
+                <div class="mt-4 flex flex-col">
+                    <div class="text-secondary text-sm mb-4">Puntuación promedio en evaluaciones completadas (Escala 1 a 5).</div>
+
+                    <div class="flex flex-col space-y-3">
+                        <div class="flex justify-between items-center">
+                            <div class="font-medium">Liderazgo</div>
+                            <div class="text-sm font-bold text-green-600">4.5</div>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2.5">
+                            <div class="bg-green-600 h-2.5 rounded-full" style="width: 90%"></div>
+                        </div>
+
+                        <div class="flex justify-between items-center pt-4">
+                            <div class="font-medium">Trabajo en Equipo</div>
+                            <div class="text-sm font-bold text-blue-600">3.8</div>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2.5">
+                            <div class="bg-blue-600 h-2.5 rounded-full" style="width: 76%"></div>
+                        </div>
+
+                        <div class="flex justify-between items-center pt-4">
+                            <div class="font-medium">Comunicación</div>
+                            <div class="text-sm font-bold text-yellow-600">3.2</div>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2.5">
+                            <div class="bg-yellow-600 h-2.5 rounded-full" style="width: 64%"></div>
+                        </div>
+                    </div>
+
+                    <a
+                        class="mt-8 px-6"
+                        mat-flat-button
+                        [color]="'accent'"
+                        [routerLink]="['./']"
+                    >
+                        Ver Dashboard de Resultados
+                    </a>
+                </div>
+            </fuse-card>
+
+        </div>
+    </div>
+</div>

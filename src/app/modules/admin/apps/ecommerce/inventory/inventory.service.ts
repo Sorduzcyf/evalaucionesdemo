@@ -1,456 +1,240 @@
-import { HttpClient } from '@angular/common/http';
+/* eslint-disable */
 import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { BehaviorSubject, Observable, of } from 'rxjs';
+import { tap } from 'rxjs/operators';
+
 import {
     InventoryBrand,
     InventoryCategory,
-    InventoryPagination,
     InventoryProduct,
     InventoryTag,
     InventoryVendor,
-} from 'app/modules/admin/apps/ecommerce/inventory/inventory.types';
-import {
-    BehaviorSubject,
-    Observable,
-    filter,
-    map,
-    of,
-    switchMap,
-    take,
-    tap,
-    throwError,
-} from 'rxjs';
+} from './inventory.types';
 
-@Injectable({ providedIn: 'root' })
+@Injectable({
+    providedIn: 'root',
+})
 export class InventoryService {
-    // Private
-    private _brands: BehaviorSubject<InventoryBrand[] | null> =
-        new BehaviorSubject(null);
-    private _categories: BehaviorSubject<InventoryCategory[] | null> =
-        new BehaviorSubject(null);
-    private _pagination: BehaviorSubject<InventoryPagination | null> =
-        new BehaviorSubject(null);
-    private _product: BehaviorSubject<InventoryProduct | null> =
-        new BehaviorSubject(null);
-    private _products: BehaviorSubject<InventoryProduct[] | null> =
-        new BehaviorSubject(null);
-    private _tags: BehaviorSubject<InventoryTag[] | null> = new BehaviorSubject(
-        null
-    );
-    private _vendors: BehaviorSubject<InventoryVendor[] | null> =
-        new BehaviorSubject(null);
-
     /**
-     * Constructor
+     * poner la URL de DataSnap
+     *    Ejemplo:
+     *    http://localhost:8080/datasnap/rest/evaluaciones360
      */
+    private _apiBaseUrl = 'http://localhost:8080/datasnap/rest/evaluaciones360';
+
+    // --------------------------------------------------------------------------------
+    //  STATE EN MEMORIA
+    // --------------------------------------------------------------------------------
+    private _brands = new BehaviorSubject<InventoryBrand[]>([]);
+    private _categories = new BehaviorSubject<InventoryCategory[]>([]);
+    private _products = new BehaviorSubject<InventoryProduct[]>([]);
+    private _tags = new BehaviorSubject<InventoryTag[]>([]);
+    private _vendors = new BehaviorSubject<InventoryVendor[]>([]);
+
+    // Observables públicos
+    brands$ = this._brands.asObservable();
+    categories$ = this._categories.asObservable();
+    products$ = this._products.asObservable();
+    tags$ = this._tags.asObservable();
+    vendors$ = this._vendors.asObservable();
+
     constructor(private _httpClient: HttpClient) {}
 
-    // -----------------------------------------------------------------------------------------------------
-    // @ Accessors
-    // -----------------------------------------------------------------------------------------------------
+    // --------------------------------------------------------------------------------
+    //  MOCKS PARA DESARROLLO (quedan listos para cambiar a DataSnap)
+    // --------------------------------------------------------------------------------
 
-    /**
-     * Getter for brands
-     */
-    get brands$(): Observable<InventoryBrand[]> {
-        return this._brands.asObservable();
-    }
+    private _mockBrands: InventoryBrand[] = [
+        { id: 1, nombre: 'Fondo de Empleados XYZ', descripcion: 'Entidad principal', activo: true },
+        { id: 2, nombre: 'Cooperativa ABC', descripcion: 'Entidad aliada', activo: true },
+    ];
 
-    /**
-     * Getter for categories
-     */
-    get categories$(): Observable<InventoryCategory[]> {
-        return this._categories.asObservable();
-    }
+    private _mockCategories: InventoryCategory[] = [
+        { id: 1, nombre: 'Liderazgo', descripcion: 'Competencias de liderazgo', activo: true },
+        { id: 2, nombre: 'Trabajo en equipo', descripcion: 'Colaboración y comunicación', activo: true },
+        { id: 3, nombre: 'Servicio al Cliente', descripcion: 'Orientación al usuario', activo: true },
+    ];
 
-    /**
-     * Getter for pagination
-     */
-    get pagination$(): Observable<InventoryPagination> {
-        return this._pagination.asObservable();
-    }
+    private _mockTags: InventoryTag[] = [
+        { id: 1, nombre: 'Obligatoria', color: 'red' },
+        { id: 2, nombre: 'Directivo', color: 'emerald' },
+        { id: 3, nombre: 'Operativo', color: 'sky' },
+    ];
 
-    /**
-     * Getter for product
-     */
-    get product$(): Observable<InventoryProduct> {
-        return this._product.asObservable();
-    }
+    private _mockVendors: InventoryVendor[] = [
+        { id: 1, nombre: 'Talento Humano', contacto: 'Coordinador TH', correo: 'th@entidad.com' },
+        { id: 2, nombre: 'Gestión Humana', contacto: 'Líder GH', correo: 'gh@entidad.com' },
+    ];
 
-    /**
-     * Getter for products
-     */
-    get products$(): Observable<InventoryProduct[]> {
-        return this._products.asObservable();
-    }
+    private _mockProducts: InventoryProduct[] = [
+        {
+            id: 1,
+            codigo: 'COMP-001',
+            nombre: 'Liderazgo Estratégico',
+            descripcion: 'Define la visión, comunica objetivos y alinea al equipo.',
+            idBrand: 1,
+            idCategory: 1,
+            idVendor: 1,
+            nivel: 'Estratégico',
+            peso: 25,
+            estado: 'ACTIVO',
+            tags: [1, 2],
+            fechaCreacion: '2025-01-15',
+        },
+        {
+            id: 2,
+            codigo: 'COMP-002',
+            nombre: 'Trabajo Colaborativo',
+            descripcion: 'Promueve la cooperación y el logro de metas comunes.',
+            idBrand: 1,
+            idCategory: 2,
+            idVendor: 2,
+            nivel: 'Táctico',
+            peso: 20,
+            estado: 'ACTIVO',
+            tags: [1, 3],
+            fechaCreacion: '2025-02-01',
+        },
+        {
+            id: 3,
+            codigo: 'COMP-003',
+            nombre: 'Orientación al Servicio',
+            descripcion: 'Garantiza una experiencia positiva para los asociados.',
+            idBrand: 2,
+            idCategory: 3,
+            idVendor: 1,
+            nivel: 'Operativo',
+            peso: 15,
+            estado: 'INACTIVO',
+            tags: [3],
+            fechaCreacion: '2025-02-20',
+        },
+    ];
 
-    /**
-     * Getter for tags
-     */
-    get tags$(): Observable<InventoryTag[]> {
-        return this._tags.asObservable();
-    }
+    // --------------------------------------------------------------------------------
+    //  MÉTODOS QUE USAN LOS RESOLVERS (y el componente)
+    //  AHORA: mocks → LUEGO: reemplazas por llamadas HttpClient a DataSnap
+    // --------------------------------------------------------------------------------
 
-    /**
-     * Getter for vendors
-     */
-    get vendors$(): Observable<InventoryVendor[]> {
-        return this._vendors.asObservable();
-    }
-
-    // -----------------------------------------------------------------------------------------------------
-    // @ Public methods
-    // -----------------------------------------------------------------------------------------------------
-
-    /**
-     * Get brands
-     */
     getBrands(): Observable<InventoryBrand[]> {
-        return this._httpClient
-            .get<InventoryBrand[]>('api/apps/ecommerce/inventory/brands')
-            .pipe(
-                tap((brands) => {
-                    this._brands.next(brands);
-                })
-            );
+        // Ejemplo futuro con DataSnap:
+        // return this._httpClient
+        //     .get<InventoryBrand[]>(`${this._apiBaseUrl}/brands`)
+        //     .pipe(tap((brands) => this._brands.next(brands)));
+
+        return of(this._mockBrands).pipe(
+            tap((brands) => this._brands.next(brands))
+        );
     }
 
-    /**
-     * Get categories
-     */
     getCategories(): Observable<InventoryCategory[]> {
-        return this._httpClient
-            .get<InventoryCategory[]>('api/apps/ecommerce/inventory/categories')
-            .pipe(
-                tap((categories) => {
-                    this._categories.next(categories);
-                })
-            );
-    }
+        // return this._httpClient
+        //     .get<InventoryCategory[]>(`${this._apiBaseUrl}/categories`)
+        //     .pipe(tap((categories) => this._categories.next(categories)));
 
-    /**
-     * Get products
-     *
-     *
-     * @param page
-     * @param size
-     * @param sort
-     * @param order
-     * @param search
-     */
-    getProducts(
-        page: number = 0,
-        size: number = 10,
-        sort: string = 'name',
-        order: 'asc' | 'desc' | '' = 'asc',
-        search: string = ''
-    ): Observable<{
-        pagination: InventoryPagination;
-        products: InventoryProduct[];
-    }> {
-        return this._httpClient
-            .get<{
-                pagination: InventoryPagination;
-                products: InventoryProduct[];
-            }>('api/apps/ecommerce/inventory/products', {
-                params: {
-                    page: '' + page,
-                    size: '' + size,
-                    sort,
-                    order,
-                    search,
-                },
-            })
-            .pipe(
-                tap((response) => {
-                    this._pagination.next(response.pagination);
-                    this._products.next(response.products);
-                })
-            );
-    }
-
-    /**
-     * Get product by id
-     */
-    getProductById(id: string): Observable<InventoryProduct> {
-        return this._products.pipe(
-            take(1),
-            map((products) => {
-                // Find the product
-                const product = products.find((item) => item.id === id) || null;
-
-                // Update the product
-                this._product.next(product);
-
-                // Return the product
-                return product;
-            }),
-            switchMap((product) => {
-                if (!product) {
-                    return throwError(
-                        'Could not found product with id of ' + id + '!'
-                    );
-                }
-
-                return of(product);
-            })
+        return of(this._mockCategories).pipe(
+            tap((categories) => this._categories.next(categories))
         );
     }
 
-    /**
-     * Create product
-     */
-    createProduct(): Observable<InventoryProduct> {
-        return this.products$.pipe(
-            take(1),
-            switchMap((products) =>
-                this._httpClient
-                    .post<InventoryProduct>(
-                        'api/apps/ecommerce/inventory/product',
-                        {}
-                    )
-                    .pipe(
-                        map((newProduct) => {
-                            // Update the products with the new product
-                            this._products.next([newProduct, ...products]);
-
-                            // Return the new product
-                            return newProduct;
-                        })
-                    )
-            )
-        );
-    }
-
-    /**
-     * Update product
-     *
-     * @param id
-     * @param product
-     */
-    updateProduct(
-        id: string,
-        product: InventoryProduct
-    ): Observable<InventoryProduct> {
-        return this.products$.pipe(
-            take(1),
-            switchMap((products) =>
-                this._httpClient
-                    .patch<InventoryProduct>(
-                        'api/apps/ecommerce/inventory/product',
-                        {
-                            id,
-                            product,
-                        }
-                    )
-                    .pipe(
-                        map((updatedProduct) => {
-                            // Find the index of the updated product
-                            const index = products.findIndex(
-                                (item) => item.id === id
-                            );
-
-                            // Update the product
-                            products[index] = updatedProduct;
-
-                            // Update the products
-                            this._products.next(products);
-
-                            // Return the updated product
-                            return updatedProduct;
-                        }),
-                        switchMap((updatedProduct) =>
-                            this.product$.pipe(
-                                take(1),
-                                filter((item) => item && item.id === id),
-                                tap(() => {
-                                    // Update the product if it's selected
-                                    this._product.next(updatedProduct);
-
-                                    // Return the updated product
-                                    return updatedProduct;
-                                })
-                            )
-                        )
-                    )
-            )
-        );
-    }
-
-    /**
-     * Delete the product
-     *
-     * @param id
-     */
-    deleteProduct(id: string): Observable<boolean> {
-        return this.products$.pipe(
-            take(1),
-            switchMap((products) =>
-                this._httpClient
-                    .delete('api/apps/ecommerce/inventory/product', {
-                        params: { id },
-                    })
-                    .pipe(
-                        map((isDeleted: boolean) => {
-                            // Find the index of the deleted product
-                            const index = products.findIndex(
-                                (item) => item.id === id
-                            );
-
-                            // Delete the product
-                            products.splice(index, 1);
-
-                            // Update the products
-                            this._products.next(products);
-
-                            // Return the deleted status
-                            return isDeleted;
-                        })
-                    )
-            )
-        );
-    }
-
-    /**
-     * Get tags
-     */
     getTags(): Observable<InventoryTag[]> {
-        return this._httpClient
-            .get<InventoryTag[]>('api/apps/ecommerce/inventory/tags')
-            .pipe(
-                tap((tags) => {
-                    this._tags.next(tags);
-                })
-            );
-    }
+        // return this._httpClient
+        //     .get<InventoryTag[]>(`${this._apiBaseUrl}/tags`)
+        //     .pipe(tap((tags) => this._tags.next(tags)));
 
-    /**
-     * Create tag
-     *
-     * @param tag
-     */
-    createTag(tag: InventoryTag): Observable<InventoryTag> {
-        return this.tags$.pipe(
-            take(1),
-            switchMap((tags) =>
-                this._httpClient
-                    .post<InventoryTag>('api/apps/ecommerce/inventory/tag', {
-                        tag,
-                    })
-                    .pipe(
-                        map((newTag) => {
-                            // Update the tags with the new tag
-                            this._tags.next([...tags, newTag]);
-
-                            // Return new tag from observable
-                            return newTag;
-                        })
-                    )
-            )
+        return of(this._mockTags).pipe(
+            tap((tags) => this._tags.next(tags))
         );
     }
 
-    /**
-     * Update the tag
-     *
-     * @param id
-     * @param tag
-     */
-    updateTag(id: string, tag: InventoryTag): Observable<InventoryTag> {
-        return this.tags$.pipe(
-            take(1),
-            switchMap((tags) =>
-                this._httpClient
-                    .patch<InventoryTag>('api/apps/ecommerce/inventory/tag', {
-                        id,
-                        tag,
-                    })
-                    .pipe(
-                        map((updatedTag) => {
-                            // Find the index of the updated tag
-                            const index = tags.findIndex(
-                                (item) => item.id === id
-                            );
-
-                            // Update the tag
-                            tags[index] = updatedTag;
-
-                            // Update the tags
-                            this._tags.next(tags);
-
-                            // Return the updated tag
-                            return updatedTag;
-                        })
-                    )
-            )
-        );
-    }
-
-    /**
-     * Delete the tag
-     *
-     * @param id
-     */
-    deleteTag(id: string): Observable<boolean> {
-        return this.tags$.pipe(
-            take(1),
-            switchMap((tags) =>
-                this._httpClient
-                    .delete('api/apps/ecommerce/inventory/tag', {
-                        params: { id },
-                    })
-                    .pipe(
-                        map((isDeleted: boolean) => {
-                            // Find the index of the deleted tag
-                            const index = tags.findIndex(
-                                (item) => item.id === id
-                            );
-
-                            // Delete the tag
-                            tags.splice(index, 1);
-
-                            // Update the tags
-                            this._tags.next(tags);
-
-                            // Return the deleted status
-                            return isDeleted;
-                        }),
-                        filter((isDeleted) => isDeleted),
-                        switchMap((isDeleted) =>
-                            this.products$.pipe(
-                                take(1),
-                                map((products) => {
-                                    // Iterate through the contacts
-                                    products.forEach((product) => {
-                                        const tagIndex = product.tags.findIndex(
-                                            (tag) => tag === id
-                                        );
-
-                                        // If the contact has the tag, remove it
-                                        if (tagIndex > -1) {
-                                            product.tags.splice(tagIndex, 1);
-                                        }
-                                    });
-
-                                    // Return the deleted status
-                                    return isDeleted;
-                                })
-                            )
-                        )
-                    )
-            )
-        );
-    }
-
-    /**
-     * Get vendors
-     */
     getVendors(): Observable<InventoryVendor[]> {
-        return this._httpClient
-            .get<InventoryVendor[]>('api/apps/ecommerce/inventory/vendors')
-            .pipe(
-                tap((vendors) => {
-                    this._vendors.next(vendors);
-                })
-            );
+        // return this._httpClient
+        //     .get<InventoryVendor[]>(`${this._apiBaseUrl}/vendors`)
+        //     .pipe(tap((vendors) => this._vendors.next(vendors)));
+
+        return of(this._mockVendors).pipe(
+            tap((vendors) => this._vendors.next(vendors))
+        );
+    }
+
+    getProducts(): Observable<InventoryProduct[]> {
+        // return this._httpClient
+        //     .get<InventoryProduct[]>(`${this._apiBaseUrl}/competencias`)
+        //     .pipe(tap((products) => this._products.next(products)));
+
+        return of(this._mockProducts).pipe(
+            tap((products) => this._products.next(products))
+        );
+    }
+
+    // --------------------------------------------------------------------------------
+    //  CRUD DE COMPETENCIAS – preparados para conectar con Delphi
+    // --------------------------------------------------------------------------------
+
+    createCompetencia(payload: Partial<InventoryProduct>): Observable<InventoryProduct> {
+        // Ejemplo futuro:
+        // return this._httpClient
+        //     .post<InventoryProduct>(`${this._apiBaseUrl}/competencias`, payload)
+        //     .pipe(tap((created) => this._products.next([...this._products.value, created])));
+
+        const newId = Math.max(...this._mockProducts.map((p) => p.id), 0) + 1;
+        const created: InventoryProduct = {
+            id: newId,
+            codigo: payload.codigo ?? `COMP-${String(newId).padStart(3, '0')}`,
+            nombre: payload.nombre ?? 'Nueva competencia',
+            descripcion: payload.descripcion ?? '',
+            idBrand: payload.idBrand ?? 1,
+            idCategory: payload.idCategory ?? 1,
+            idVendor: payload.idVendor ?? 1,
+            nivel: payload.nivel ?? 'Operativo',
+            peso: payload.peso ?? 10,
+            estado: payload.estado ?? 'ACTIVO',
+            tags: payload.tags ?? [],
+            fechaCreacion: new Date().toISOString().substring(0, 10),
+        };
+
+        this._mockProducts.push(created);
+        this._products.next([...this._mockProducts]);
+        return of(created);
+    }
+
+    updateCompetencia(id: number, payload: Partial<InventoryProduct>): Observable<InventoryProduct> {
+        // Ejemplo futuro con DataSnap:
+        // return this._httpClient
+        //   .put<InventoryProduct>(`${this._apiBaseUrl}/competencias/${id}`, payload)
+        //   .pipe(tap((updated) => { ... }));
+
+        const index = this._mockProducts.findIndex((p) => p.id === id);
+        if (index === -1) {
+            throw new Error('Competencia no encontrada');
+        }
+
+        const updated: InventoryProduct = {
+            ...this._mockProducts[index],
+            ...payload,
+            fechaActualizacion: new Date().toISOString().substring(0, 10),
+        };
+
+        this._mockProducts[index] = updated;
+        this._products.next([...this._mockProducts]);
+        return of(updated);
+    }
+
+    deleteCompetencia(id: number): Observable<boolean> {
+        // Futuro:
+        // return this._httpClient
+        //   .delete<void>(`${this._apiBaseUrl}/competencias/${id}`)
+        //   .pipe(tap(() => { ... }));
+
+        this._mockProducts = this._mockProducts.filter((p) => p.id !== id);
+        this._products.next([...this._mockProducts]);
+        return of(true);
+    }
+
+    // Helper
+    getProductById(id: number): Observable<InventoryProduct | undefined> {
+        const product = this._products.value.find((p) => p.id === id);
+        return of(product);
     }
 }

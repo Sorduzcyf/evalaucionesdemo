@@ -1,345 +1,215 @@
-import { HttpClient } from '@angular/common/http';
+/* eslint-disable */
 import { Injectable } from '@angular/core';
-import { Tag, Task } from 'app/modules/admin/apps/tasks/tasks.types';
-import {
-    BehaviorSubject,
-    Observable,
-    filter,
-    map,
-    of,
-    switchMap,
-    take,
-    tap,
-    throwError,
-} from 'rxjs';
+import { HttpClient } from '@angular/common/http';
+import { BehaviorSubject, Observable, of } from 'rxjs';
+import { map, tap } from 'rxjs/operators';
+import { OpcionRespuesta, PagedResponse, Task, TaskFilter } from './tasks.types';
 
-@Injectable({ providedIn: 'root' })
+@Injectable({
+    providedIn: 'root',
+})
 export class TasksService {
-    // Private
-    private _tags: BehaviorSubject<Tag[] | null> = new BehaviorSubject(null);
-    private _task: BehaviorSubject<Task | null> = new BehaviorSubject(null);
-    private _tasks: BehaviorSubject<Task[] | null> = new BehaviorSubject(null);
-
     /**
-     * Constructor
+     * 👉 Cambia esta URL cuando tengas tu servidor DataSnap
+     * Ejemplo real: http://localhost:8080/datasnap/rest/preguntas
      */
+    private _apiBaseUrl =
+        'http://localhost:8080/datasnap/rest/preguntas-banco-mock';
+
+    private _tasks = new BehaviorSubject<Task[]>([]);
+    tasks$ = this._tasks.asObservable();
+
     constructor(private _httpClient: HttpClient) {}
 
-    // -----------------------------------------------------------------------------------------------------
-    // @ Accessors
-    // -----------------------------------------------------------------------------------------------------
+    //======================================================================
+    // MOCK LOCAL (para que funcione sin backend)
+    //======================================================================
+
+    private _mockTasks: Task[] = [
+        {
+            id_pregunta: 1,
+            id_entidad: 1,
+            texto: '¿Cómo evalúa el liderazgo de su jefe inmediato?',
+            tipo: 'cerrada',
+            obligatoria: true,
+            banco: true,
+            id_status: 1,
+            opciones: [
+                { id_opcion: 1, id_pregunta: 1, texto_opcion: 'Muy bajo', valor_numerico: 1, id_status: 1 },
+                { id_opcion: 2, id_pregunta: 1, texto_opion: 'Bajo', valor_numerico: 2, id_status: 1 } as any,
+                { id_opcion: 3, id_pregunta: 1, texto_opcion: 'Medio', valor_numerico: 3, id_status: 1 },
+                { id_opcion: 4, id_pregunta: 1, texto_opcion: 'Alto', valor_numerico: 4, id_status: 1 },
+                { id_opcion: 5, id_pregunta: 1, texto_opcion: 'Muy alto', valor_numerico: 5, id_status: 1 },
+            ],
+        },
+        {
+            id_pregunta: 2,
+            id_entidad: 1,
+            texto: 'Mencione una fortaleza principal del área en la que trabaja.',
+            tipo: 'abierta',
+            obligatoria: true,
+            banco: true,
+            id_status: 1,
+            opciones: [],
+        },
+    ];
+
+    //======================================================================
+    // MÉTODOS PÚBLICOS – LISTAR / CRUD
+    //======================================================================
 
     /**
-     * Getter for tags
+     * Carga inicial de preguntas del banco (puede usar filtros básicos).
      */
-    get tags$(): Observable<Tag[]> {
-        return this._tags.asObservable();
-    }
+    getTasks(filter?: TaskFilter): Observable<PagedResponse<Task>> {
+        // 👉 IMPLEMENTACIÓN DataSnap real:
+        // return this._httpClient
+        //   .get<PagedResponse<Task>>(`${this._apiBaseUrl}`, { params: ... })
 
-    /**
-     * Getter for task
-     */
-    get task$(): Observable<Task> {
-        return this._task.asObservable();
-    }
+        // MOCK
+        const f = filter || {};
+        let data = [...this._mockTasks];
 
-    /**
-     * Getter for tasks
-     */
-    get tasks$(): Observable<Task[]> {
-        return this._tasks.asObservable();
-    }
+        if (f.search) {
+            const term = f.search.toLowerCase();
+            data = data.filter((t) =>
+                t.texto.toLowerCase().includes(term)
+            );
+        }
 
-    // -----------------------------------------------------------------------------------------------------
-    // @ Public methods
-    // -----------------------------------------------------------------------------------------------------
+        if (f.tipo && f.tipo !== 'todos') {
+            data = data.filter((t) => t.tipo === f.tipo);
+        }
 
-    /**
-     * Get tags
-     */
-    getTags(): Observable<Tag[]> {
-        return this._httpClient.get<Tag[]>('api/apps/tasks/tags').pipe(
-            tap((response: any) => {
-                this._tags.next(response);
-            })
+        if (f.obligatoria && f.obligatoria !== 'todas') {
+            const flag = f.obligatoria === 'si';
+            data = data.filter((t) => t.obligatoria === flag);
+        }
+
+        if (f.estado && f.estado !== 'todas') {
+            const activo = f.estado === 'activa';
+            data = data.filter((t) => (t.id_status === 1) === activo);
+        }
+
+        const resp: PagedResponse<Task> = {
+            data,
+            total: data.length,
+            page: 1,
+            pageSize: data.length,
+        };
+
+        return of(resp).pipe(
+            tap((r) => this._tasks.next(r.data))
         );
     }
 
     /**
-     * Crate tag
+     * Obtiene una pregunta específica.
+     */
+    getTaskById(id: number): Observable<Task | undefined> {
+        // DataSnap: GET /:id
+        // return this._httpClient.get<Task>(`${this._apiBaseUrl}/${id}`);
+
+        const found = this._mockTasks.find((t) => t.id_pregunta === id);
+        return of(found);
+    }
+
+    /**
+     * Crea una nueva pregunta del banco.
+     */
+    createTask(task: Partial<Task>): Observable<Task> {
+        // DataSnap: POST
+        // return this._httpClient.post<Task>(`${this._apiBaseUrl}`, task);
+
+        const nextId =
+            Math.max(...this._mockTasks.map((t) => t.id_pregunta)) + 1;
+        const nuevo: Task = {
+            id_pregunta: nextId,
+            id_entidad: 1,
+            texto: task.texto ?? '',
+            tipo: task.tipo ?? 'cerrada',
+            obligatoria: task.obligatoria ?? true,
+            banco: true,
+            id_status: 1,
+            opciones: task.opciones ?? [],
+        };
+        this._mockTasks.push(nuevo);
+        this._tasks.next([...this._mockTasks]);
+        return of(nuevo);
+    }
+
+    /**
+     * Actualiza una pregunta existente.
+     */
+    updateTask(id: number, task: Partial<Task>): Observable<Task> {
+        // DataSnap: PUT /:id
+        // return this._httpClient.put<Task>(`${this._apiBaseUrl}/${id}`, task);
+
+        const idx = this._mockTasks.findIndex((t) => t.id_pregunta === id);
+        if (idx > -1) {
+            this._mockTasks[idx] = {
+                ...this._mockTasks[idx],
+                ...task,
+            };
+            this._tasks.next([...this._mockTasks]);
+        }
+        return of(this._mockTasks[idx]);
+    }
+
+    /**
+     * Elimina (o desactiva) una pregunta.
      *
-     * @param tag
+     * IMPORTANTE: ESTE ES EL MÉTODO QUE NECESITA TU COMPONENTE
+     * (corrige el error `Property 'deleteTask' does not exist on type 'TasksService'`)
      */
-    createTag(tag: Tag): Observable<Tag> {
-        return this.tags$.pipe(
-            take(1),
-            switchMap((tags) =>
-                this._httpClient.post<Tag>('api/apps/tasks/tag', { tag }).pipe(
-                    map((newTag) => {
-                        // Update the tags with the new tag
-                        this._tags.next([...tags, newTag]);
+    deleteTask(id: number): Observable<boolean> {
+        // DataSnap: DELETE /:id (o PATCH para cambiar id_status)
+        // return this._httpClient.delete(`${this._apiBaseUrl}/${id}`).pipe(
+        //     map(() => true)
+        // );
 
-                        // Return new tag from observable
-                        return newTag;
-                    })
-                )
-            )
+        const before = this._mockTasks.length;
+        this._mockTasks = this._mockTasks.filter(
+            (t) => t.id_pregunta !== id
         );
+        const after = this._mockTasks.length;
+        this._tasks.next([...this._mockTasks]);
+        return of(after < before);
     }
 
-    /**
-     * Update the tag
-     *
-     * @param id
-     * @param tag
-     */
-    updateTag(id: string, tag: Tag): Observable<Tag> {
-        return this.tags$.pipe(
-            take(1),
-            switchMap((tags) =>
-                this._httpClient
-                    .patch<Tag>('api/apps/tasks/tag', {
-                        id,
-                        tag,
-                    })
-                    .pipe(
-                        map((updatedTag) => {
-                            // Find the index of the updated tag
-                            const index = tags.findIndex(
-                                (item) => item.id === id
-                            );
+    //======================================================================
+    // Manejo de opciones (mock) – útil para pantalla de detalle
+    //======================================================================
 
-                            // Update the tag
-                            tags[index] = updatedTag;
-
-                            // Update the tags
-                            this._tags.next(tags);
-
-                            // Return the updated tag
-                            return updatedTag;
-                        })
-                    )
-            )
-        );
+    addOption(questionId: number, option: Partial<OpcionRespuesta>): Observable<Task | undefined> {
+        const q = this._mockTasks.find((t) => t.id_pregunta === questionId);
+        if (!q) {
+            return of(undefined);
+        }
+        const nextId =
+            q.opciones && q.opciones.length
+                ? Math.max(...q.opciones.map((o) => o.id_opcion)) + 1
+                : 1;
+        const nueva: OpcionRespuesta = {
+            id_opcion: nextId,
+            id_pregunta: questionId,
+            texto_opcion: option.texto_opcion ?? '',
+            valor_numerico: option.valor_numerico ?? null,
+            id_status: 1,
+        };
+        q.opciones = q.opciones || [];
+        q.opciones.push(nueva);
+        this._tasks.next([...this._mockTasks]);
+        return of(q);
     }
 
-    /**
-     * Delete the tag
-     *
-     * @param id
-     */
-    deleteTag(id: string): Observable<boolean> {
-        return this.tags$.pipe(
-            take(1),
-            switchMap((tags) =>
-                this._httpClient
-                    .delete('api/apps/tasks/tag', { params: { id } })
-                    .pipe(
-                        map((isDeleted: boolean) => {
-                            // Find the index of the deleted tag
-                            const index = tags.findIndex(
-                                (item) => item.id === id
-                            );
-
-                            // Delete the tag
-                            tags.splice(index, 1);
-
-                            // Update the tags
-                            this._tags.next(tags);
-
-                            // Return the deleted status
-                            return isDeleted;
-                        }),
-                        filter((isDeleted) => isDeleted),
-                        switchMap((isDeleted) =>
-                            this.tasks$.pipe(
-                                take(1),
-                                map((tasks) => {
-                                    // Iterate through the tasks
-                                    tasks.forEach((task) => {
-                                        const tagIndex = task.tags.findIndex(
-                                            (tag) => tag === id
-                                        );
-
-                                        // If the task has a tag, remove it
-                                        if (tagIndex > -1) {
-                                            task.tags.splice(tagIndex, 1);
-                                        }
-                                    });
-
-                                    // Return the deleted status
-                                    return isDeleted;
-                                })
-                            )
-                        )
-                    )
-            )
-        );
-    }
-
-    /**
-     * Get tasks
-     */
-    getTasks(): Observable<Task[]> {
-        return this._httpClient.get<Task[]>('api/apps/tasks/all').pipe(
-            tap((response) => {
-                this._tasks.next(response);
-            })
-        );
-    }
-
-    /**
-     * Update tasks orders
-     *
-     * @param tasks
-     */
-    updateTasksOrders(tasks: Task[]): Observable<Task[]> {
-        return this._httpClient.patch<Task[]>('api/apps/tasks/order', {
-            tasks,
-        });
-    }
-
-    /**
-     * Search tasks with given query
-     *
-     * @param query
-     */
-    searchTasks(query: string): Observable<Task[] | null> {
-        return this._httpClient.get<Task[] | null>('api/apps/tasks/search', {
-            params: { query },
-        });
-    }
-
-    /**
-     * Get task by id
-     */
-    getTaskById(id: string): Observable<Task> {
-        return this._tasks.pipe(
-            take(1),
-            map((tasks) => {
-                // Find the task
-                const task = tasks.find((item) => item.id === id) || null;
-
-                // Update the task
-                this._task.next(task);
-
-                // Return the task
-                return task;
-            }),
-            switchMap((task) => {
-                if (!task) {
-                    return throwError(
-                        'Could not found task with id of ' + id + '!'
-                    );
-                }
-
-                return of(task);
-            })
-        );
-    }
-
-    /**
-     * Create task
-     *
-     * @param type
-     */
-    createTask(type: string): Observable<Task> {
-        return this.tasks$.pipe(
-            take(1),
-            switchMap((tasks) =>
-                this._httpClient
-                    .post<Task>('api/apps/tasks/task', { type })
-                    .pipe(
-                        map((newTask) => {
-                            // Update the tasks with the new task
-                            this._tasks.next([newTask, ...tasks]);
-
-                            // Return the new task
-                            return newTask;
-                        })
-                    )
-            )
-        );
-    }
-
-    /**
-     * Update task
-     *
-     * @param id
-     * @param task
-     */
-    updateTask(id: string, task: Task): Observable<Task> {
-        return this.tasks$.pipe(
-            take(1),
-            switchMap((tasks) =>
-                this._httpClient
-                    .patch<Task>('api/apps/tasks/task', {
-                        id,
-                        task,
-                    })
-                    .pipe(
-                        map((updatedTask) => {
-                            // Find the index of the updated task
-                            const index = tasks.findIndex(
-                                (item) => item.id === id
-                            );
-
-                            // Update the task
-                            tasks[index] = updatedTask;
-
-                            // Update the tasks
-                            this._tasks.next(tasks);
-
-                            // Return the updated task
-                            return updatedTask;
-                        }),
-                        switchMap((updatedTask) =>
-                            this.task$.pipe(
-                                take(1),
-                                filter((item) => item && item.id === id),
-                                tap(() => {
-                                    // Update the task if it's selected
-                                    this._task.next(updatedTask);
-
-                                    // Return the updated task
-                                    return updatedTask;
-                                })
-                            )
-                        )
-                    )
-            )
-        );
-    }
-
-    /**
-     * Delete the task
-     *
-     * @param id
-     */
-    deleteTask(id: string): Observable<boolean> {
-        return this.tasks$.pipe(
-            take(1),
-            switchMap((tasks) =>
-                this._httpClient
-                    .delete('api/apps/tasks/task', { params: { id } })
-                    .pipe(
-                        map((isDeleted: boolean) => {
-                            // Find the index of the deleted task
-                            const index = tasks.findIndex(
-                                (item) => item.id === id
-                            );
-
-                            // Delete the task
-                            tasks.splice(index, 1);
-
-                            // Update the tasks
-                            this._tasks.next(tasks);
-
-                            // Return the deleted status
-                            return isDeleted;
-                        })
-                    )
-            )
-        );
+    removeOption(questionId: number, optionId: number): Observable<Task | undefined> {
+        const q = this._mockTasks.find((t) => t.id_pregunta === questionId);
+        if (!q || !q.opciones) {
+            return of(q);
+        }
+        q.opciones = q.opciones.filter((o) => o.id_opcion !== optionId);
+        this._tasks.next([...this._mockTasks]);
+        return of(q);
     }
 }

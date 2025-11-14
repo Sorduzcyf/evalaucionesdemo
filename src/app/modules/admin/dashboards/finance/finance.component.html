@@ -1,738 +1,367 @@
 <div class="flex w-full flex-auto flex-col">
-    <div class="mx-auto flex w-full max-w-screen-xl flex-wrap p-6 md:p-8">
-        <!-- Title and action buttons -->
-        <div class="flex w-full items-center justify-between">
+    <!-- CONTENEDOR PRINCIPAL -->
+    <div class="mx-auto flex w-full max-w-screen-xl flex-col p-6 md:p-8">
+
+        <!-- ENCABEZADO -->
+        <div class="flex w-full flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <h2 class="text-3xl font-semibold leading-8 tracking-tight">
-                    Finance dashboard
-                </h2>
-                <div class="text-secondary font-medium tracking-tight">
-                    Keep track of your financial status
+                <div class="text-3xl font-semibold leading-tight tracking-tight">
+                    Gestión de usuarios
+                </div>
+                <div class="text-secondary mt-1 text-sm font-medium">
+                    Administra los usuarios que participarán en las evaluaciones 360°.
                 </div>
             </div>
-            <div class="ml-6 flex items-center">
-                <button class="hidden sm:inline-flex" mat-stroked-button>
-                    <mat-icon
-                        class="icon-size-5"
-                        [svgIcon]="'heroicons_solid:document-chart-bar'"
-                    ></mat-icon>
-                    <span class="ml-2">Reports</span>
-                </button>
-                <button class="ml-3 hidden sm:inline-flex" mat-stroked-button>
-                    <mat-icon
-                        class="icon-size-5"
-                        [svgIcon]="'heroicons_solid:cog-8-tooth'"
-                    ></mat-icon>
-                    <span class="ml-2">Settings</span>
-                </button>
+
+            <!-- Acciones rápidas -->
+            <div class="flex items-center gap-3">
                 <button
-                    class="ml-3 hidden sm:inline-flex"
-                    mat-flat-button
-                    [color]="'primary'"
-                >
-                    <mat-icon
-                        class="icon-size-5"
-                        [svgIcon]="'heroicons_solid:arrow-up-tray'"
-                    ></mat-icon>
-                    <span class="ml-2">Export</span>
+                    mat-stroked-button
+                    class="hidden sm:inline-flex"
+                    (click)="crearUsuario()">
+                    <mat-icon class="icon-size-5" svgIcon="heroicons_solid:user-plus"></mat-icon>
+                    <span class="ml-2">Nuevo usuario</span>
                 </button>
 
-                <!-- Actions menu (visible on xs) -->
-                <div class="sm:hidden">
-                    <button [matMenuTriggerFor]="actionsMenu" mat-icon-button>
-                        <mat-icon
-                            [svgIcon]="'heroicons_mini:ellipsis-vertical'"
-                        ></mat-icon>
+                <button
+                    mat-flat-button
+                    color="primary"
+                    class="inline-flex sm:hidden"
+                    (click)="crearUsuario()">
+                    <mat-icon class="icon-size-5" svgIcon="heroicons_solid:user-plus"></mat-icon>
+                </button>
+
+                <button
+                    mat-icon-button
+                    [matMenuTriggerFor]="moreMenu"
+                    class="hidden sm:inline-flex">
+                    <mat-icon svgIcon="heroicons_outline:ellipsis-vertical"></mat-icon>
+                </button>
+                <mat-menu #moreMenu="matMenu">
+                    <button mat-menu-item (click)="crearUsuario()">
+                        <mat-icon svgIcon="heroicons_outline:user-plus"></mat-icon>
+                        <span>Crear usuario de prueba</span>
                     </button>
-                    <mat-menu #actionsMenu="matMenu">
-                        <button mat-menu-item>Export</button>
-                        <button mat-menu-item>Reports</button>
-                        <button mat-menu-item>Settings</button>
-                    </mat-menu>
+                </mat-menu>
+            </div>
+        </div>
+
+        <!-- TARJETAS DE MÉTRICAS -->
+        <div class="mt-6 grid w-full grid-cols-1 gap-4 sm:grid-cols-3">
+            <!-- Total usuarios -->
+            <div class="bg-card flex flex-col rounded-2xl border border-default px-5 py-4 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div class="text-sm font-semibold uppercase tracking-wide text-secondary">
+                        Total de usuarios
+                    </div>
+                    <mat-icon class="text-primary icon-size-6" svgIcon="heroicons_outline:users"></mat-icon>
+                </div>
+                <div class="mt-3 flex items-baseline">
+                    <div class="text-3xl font-bold">{{ metrics.totalUsuarios || 0 }}</div>
+                </div>
+                <div class="mt-2 text-xs text-secondary">
+                    Incluye usuarios activos e inactivos registrados en la plataforma.
+                </div>
+            </div>
+
+            <!-- Usuarios activos -->
+            <div class="bg-card flex flex-col rounded-2xl border border-default px-5 py-4 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div class="text-sm font-semibold uppercase tracking-wide text-secondary">
+                        Usuarios activos
+                    </div>
+                    <mat-icon class="text-emerald-500 icon-size-6" svgIcon="heroicons_outline:check-circle"></mat-icon>
+                </div>
+                <div class="mt-3 flex items-baseline">
+                    <div class="text-3xl font-bold">{{ metrics.usuariosActivos || 0 }}</div>
+                    <div class="ml-2 text-xs text-secondary">
+                        {{ metrics.totalUsuarios ? (metrics.usuariosActivos / metrics.totalUsuarios * 100 | number:'1.0-1') : 0 }}%
+                    </div>
+                </div>
+                <div class="mt-2 text-xs text-secondary">
+                    Usuarios habilitados para iniciar sesión y responder evaluaciones.
+                </div>
+            </div>
+
+            <!-- Usuarios inactivos -->
+            <div class="bg-card flex flex-col rounded-2xl border border-default px-5 py-4 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div class="text-sm font-semibold uppercase tracking-wide text-secondary">
+                        Usuarios inactivos
+                    </div>
+                    <mat-icon class="text-red-500 icon-size-6" svgIcon="heroicons_outline:x-circle"></mat-icon>
+                </div>
+                <div class="mt-3 flex items-baseline">
+                    <div class="text-3xl font-bold">{{ metrics.usuariosInactivos || 0 }}</div>
+                    <div class="ml-2 text-xs text-secondary">
+                        {{ metrics.totalUsuarios ? (metrics.usuariosInactivos / metrics.totalUsuarios * 100 | number:'1.0-1') : 0 }}%
+                    </div>
+                </div>
+                <div class="mt-2 text-xs text-secondary">
+                    Usuarios deshabilitados temporalmente o dados de baja.
                 </div>
             </div>
         </div>
 
-        <div class="mt-8 grid w-full grid-cols-1 gap-8 xl:grid-cols-2">
-            <div class="grid gap-8 sm:grid-flow-col xl:grid-flow-row">
-                <!-- Previous statement -->
-                <div
-                    class="bg-card relative flex flex-auto flex-col overflow-hidden rounded-2xl p-6 pb-3 pr-3 shadow"
-                >
-                    <div class="absolute bottom-0 right-0 -m-6 h-24 w-24">
-                        <mat-icon
-                            class="text-green-500 opacity-25 icon-size-24 dark:text-green-400"
-                            [svgIcon]="'heroicons_outline:check-circle'"
-                        ></mat-icon>
-                    </div>
-                    <div class="flex items-center">
-                        <div class="flex flex-col">
-                            <div
-                                class="truncate text-lg font-medium leading-6 tracking-tight"
-                            >
-                                Previous Statement
-                            </div>
-                            <div class="text-sm font-medium text-green-600">
-                                Paid on {{ data.previousStatement.date }}
-                            </div>
-                        </div>
-                        <div class="-mt-2 ml-auto">
-                            <button
-                                mat-icon-button
-                                [matMenuTriggerFor]="previousStatementMenu"
-                            >
-                                <mat-icon
-                                    class="icon-size-5"
-                                    [svgIcon]="
-                                        'heroicons_mini:ellipsis-vertical'
-                                    "
-                                ></mat-icon>
-                            </button>
-                            <mat-menu #previousStatementMenu="matMenu">
-                                <button mat-menu-item>
-                                    <span class="flex items-center">
-                                        <mat-icon
-                                            class="mr-3 icon-size-5"
-                                            [svgIcon]="
-                                                'heroicons_solid:credit-card'
-                                            "
-                                        ></mat-icon>
-                                        <span>View statement</span>
-                                    </span>
-                                </button>
-                                <button mat-menu-item>
-                                    <span class="flex items-center">
-                                        <mat-icon
-                                            class="mr-3 icon-size-5"
-                                            [svgIcon]="
-                                                'heroicons_solid:banknotes'
-                                            "
-                                        ></mat-icon>
-                                        <span>Spending breakdown</span>
-                                    </span>
-                                </button>
-                                <button mat-menu-item>
-                                    <span class="flex items-center">
-                                        <mat-icon
-                                            class="mr-3 icon-size-5"
-                                            [svgIcon]="
-                                                'heroicons_solid:receipt-percent'
-                                            "
-                                        ></mat-icon>
-                                        <span>Tax breakdown</span>
-                                    </span>
-                                </button>
-                                <mat-divider class="my-2"></mat-divider>
-                                <button mat-menu-item>
-                                    <span class="flex items-center">
-                                        <mat-icon
-                                            class="mr-3 icon-size-5"
-                                            [svgIcon]="
-                                                'heroicons_solid:printer'
-                                            "
-                                        ></mat-icon>
-                                        <span>Print statement</span>
-                                    </span>
-                                </button>
-                                <button mat-menu-item>
-                                    <span class="flex items-center">
-                                        <mat-icon
-                                            class="mr-3 icon-size-5"
-                                            [svgIcon]="
-                                                'heroicons_solid:envelope'
-                                            "
-                                        ></mat-icon>
-                                        <span>Email statement</span>
-                                    </span>
-                                </button>
-                            </mat-menu>
-                        </div>
-                    </div>
-                    <div class="-mx-6 mt-4 flex flex-row flex-wrap">
-                        <div class="mx-6 my-3 flex flex-col">
-                            <div
-                                class="text-secondary text-sm font-medium leading-none"
-                            >
-                                Card Limit
-                            </div>
-                            <div class="mt-2 text-3xl font-medium leading-none">
-                                {{
-                                    data.previousStatement.limit
-                                        | currency: 'USD'
-                                }}
-                            </div>
-                        </div>
-                        <div class="mx-6 my-3 flex flex-col">
-                            <div
-                                class="text-secondary text-sm font-medium leading-none"
-                            >
-                                Spent
-                            </div>
-                            <div class="mt-2 text-3xl font-medium leading-none">
-                                {{
-                                    data.previousStatement.spent
-                                        | currency: 'USD'
-                                }}
-                            </div>
-                        </div>
-                        <div class="mx-6 my-3 flex flex-col">
-                            <div
-                                class="text-secondary text-sm font-medium leading-none"
-                            >
-                                Minimum
-                            </div>
-                            <div class="mt-2 text-3xl font-medium leading-none">
-                                {{
-                                    data.previousStatement.minimum
-                                        | currency: 'USD'
-                                }}
-                            </div>
-                        </div>
+        <!-- FILTROS -->
+        <div class="mt-8 rounded-2xl bg-card p-4 shadow-sm">
+            <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                <!-- Filtros principales -->
+                <div class="flex flex-1 flex-col gap-4 md:flex-row md:items-end">
+                    <!-- Filtro entidad -->
+                    <mat-form-field appearance="outline" class="w-full md:w-64">
+                        <mat-label>Entidad</mat-label>
+                        <mat-select
+                            [value]="selectedEntidadId"
+                            (selectionChange)="onEntidadChange($event.value)">
+                            <mat-option [value]="'all'">Todas las entidades</mat-option>
+                            <mat-option
+                                *ngFor="let ent of entidades"
+                                [value]="ent.id_entidad">
+                                {{ ent.nombre }}
+                            </mat-option>
+                        </mat-select>
+                    </mat-form-field>
+
+                    <!-- Filtro estado -->
+                    <div class="flex flex-col gap-2">
+                        <span class="text-xs font-semibold uppercase tracking-wide text-secondary">
+                            Estado
+                        </span>
+                        <mat-button-toggle-group
+                            [value]="selectedEstado"
+                            (change)="onEstadoFilterChange($event.value)"
+                            class="flex rounded-full bg-default p-0.5 text-xs font-medium">
+                            <mat-button-toggle class="rounded-full px-3" value="all">
+                                Todos
+                            </mat-button-toggle>
+                            <mat-button-toggle class="rounded-full px-3" value="ACTIVO">
+                                Activos
+                            </mat-button-toggle>
+                            <mat-button-toggle class="rounded-full px-3" value="INACTIVO">
+                                Inactivos
+                            </mat-button-toggle>
+                        </mat-button-toggle-group>
                     </div>
                 </div>
-                <!-- Current statement -->
-                <div
-                    class="bg-card relative flex flex-auto flex-col overflow-hidden rounded-2xl p-6 pb-3 pr-3 shadow"
-                >
-                    <div class="absolute bottom-0 right-0 -m-6 h-24 w-24">
-                        <mat-icon
-                            class="text-red-500 opacity-25 icon-size-24 dark:text-red-400"
-                            [svgIcon]="'heroicons_outline:exclamation-circle'"
-                        ></mat-icon>
-                    </div>
-                    <div class="flex items-center">
-                        <div class="flex flex-col">
-                            <div
-                                class="truncate text-lg font-medium leading-6 tracking-tight"
-                            >
-                                Current Statement
-                            </div>
-                            <div class="text-sm font-medium text-red-600">
-                                Must be paid before
-                                {{ data.currentStatement.date }}
-                            </div>
-                        </div>
-                        <div class="-mt-2 ml-auto">
-                            <button
-                                mat-icon-button
-                                [matMenuTriggerFor]="currentStatementMenu"
-                            >
-                                <mat-icon
-                                    class="icon-size-5"
-                                    [svgIcon]="
-                                        'heroicons_mini:ellipsis-vertical'
-                                    "
-                                ></mat-icon>
-                            </button>
-                            <mat-menu #currentStatementMenu="matMenu">
-                                <button mat-menu-item>
-                                    <span class="flex items-center">
-                                        <mat-icon
-                                            class="mr-3 icon-size-5"
-                                            [svgIcon]="
-                                                'heroicons_solid:credit-card'
-                                            "
-                                        ></mat-icon>
-                                        <span>View statement</span>
-                                    </span>
-                                </button>
-                                <button mat-menu-item>
-                                    <span class="flex items-center">
-                                        <mat-icon
-                                            class="mr-3 icon-size-5"
-                                            [svgIcon]="
-                                                'heroicons_solid:banknotes'
-                                            "
-                                        ></mat-icon>
-                                        <span>Spending breakdown</span>
-                                    </span>
-                                </button>
-                                <button mat-menu-item>
-                                    <span class="flex items-center">
-                                        <mat-icon
-                                            class="mr-3 icon-size-5"
-                                            [svgIcon]="
-                                                'heroicons_solid:receipt-percent'
-                                            "
-                                        ></mat-icon>
-                                        <span>Tax breakdown</span>
-                                    </span>
-                                </button>
-                                <mat-divider class="my-2"></mat-divider>
-                                <button mat-menu-item>
-                                    <span class="flex items-center">
-                                        <mat-icon
-                                            class="mr-3 icon-size-5"
-                                            [svgIcon]="
-                                                'heroicons_solid:printer'
-                                            "
-                                        ></mat-icon>
-                                        <span>Print statement</span>
-                                    </span>
-                                </button>
-                                <button mat-menu-item>
-                                    <span class="flex items-center">
-                                        <mat-icon
-                                            class="mr-3 icon-size-5"
-                                            [svgIcon]="
-                                                'heroicons_solid:envelope'
-                                            "
-                                        ></mat-icon>
-                                        <span>Email statement</span>
-                                    </span>
-                                </button>
-                            </mat-menu>
-                        </div>
-                    </div>
-                    <div class="-mx-6 mt-4 flex flex-row flex-wrap">
-                        <div class="mx-6 my-3 flex flex-col">
-                            <div
-                                class="text-secondary text-sm font-medium leading-none"
-                            >
-                                Card Limit
-                            </div>
-                            <div class="mt-2 text-3xl font-medium leading-none">
-                                {{
-                                    data.currentStatement.limit
-                                        | currency: 'USD'
-                                }}
-                            </div>
-                        </div>
-                        <div class="mx-6 my-3 flex flex-col">
-                            <div
-                                class="text-secondary text-sm font-medium leading-none"
-                            >
-                                Spent
-                            </div>
-                            <div class="mt-2 text-3xl font-medium leading-none">
-                                {{
-                                    data.currentStatement.spent
-                                        | currency: 'USD'
-                                }}
-                            </div>
-                        </div>
-                        <div class="mx-6 my-3 flex flex-col">
-                            <div
-                                class="text-secondary text-sm font-medium leading-none"
-                            >
-                                Minimum
-                            </div>
-                            <div class="mt-2 text-3xl font-medium leading-none">
-                                {{
-                                    data.currentStatement.minimum
-                                        | currency: 'USD'
-                                }}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <!-- Account balance -->
-            <div
-                class="bg-card flex flex-auto flex-col overflow-hidden rounded-2xl shadow"
-            >
-                <div class="flex flex-col p-6 pb-4">
-                    <div class="flex items-center justify-between">
-                        <div class="flex flex-col">
-                            <div
-                                class="mr-4 truncate text-lg font-medium leading-6 tracking-tight"
-                            >
-                                Account Balance
-                            </div>
-                            <div class="text-secondary font-medium">
-                                Monthly balance growth and avg. monthly income
-                            </div>
-                        </div>
-                        <div class="ml-2">
-                            <button
-                                class="bg-hover h-6 min-h-6 rounded-full px-2"
-                                mat-button
-                                [matMenuTriggerFor]="accountBalanceMenu"
-                            >
-                                <span class="text-secondary text-sm font-medium"
-                                    >12 months</span
-                                >
-                            </button>
-                            <mat-menu #accountBalanceMenu="matMenu">
-                                <button mat-menu-item>3 months</button>
-                                <button mat-menu-item>6 months</button>
-                                <button mat-menu-item>9 months</button>
-                                <button mat-menu-item>12 months</button>
-                            </mat-menu>
-                        </div>
-                    </div>
-                    <div class="mr-2 mt-6 flex items-start">
-                        <div class="flex flex-col">
-                            <div
-                                class="text-3xl font-semibold tracking-tighter md:text-5xl"
-                            >
-                                {{ data.accountBalance.growRate }}%
-                            </div>
-                            <div
-                                class="text-secondary text-sm font-medium leading-none"
-                            >
-                                Average Monthly Growth
-                            </div>
-                        </div>
-                        <div class="ml-8 flex flex-col md:ml-16">
-                            <div
-                                class="text-3xl font-semibold tracking-tighter md:text-5xl"
-                            >
-                                {{ data.accountBalance.ami | currency: 'USD' }}
-                            </div>
-                            <div
-                                class="text-secondary text-sm font-medium leading-none"
-                            >
-                                Average Monthly Income
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="flex flex-auto flex-col">
-                    <apx-chart
-                        class="h-full w-full flex-auto"
-                        [chart]="accountBalanceOptions.chart"
-                        [colors]="accountBalanceOptions.colors"
-                        [fill]="accountBalanceOptions.fill"
-                        [series]="accountBalanceOptions.series"
-                        [stroke]="accountBalanceOptions.stroke"
-                        [tooltip]="accountBalanceOptions.tooltip"
-                        [xaxis]="accountBalanceOptions.xaxis"
-                    ></apx-chart>
-                </div>
-            </div>
-        </div>
 
-        <div class="mt-8 grid w-full grid-cols-1 gap-8 xl:grid-cols-3">
-            <!-- Recent transactions table -->
-            <div
-                class="bg-card flex flex-auto flex-col overflow-hidden rounded-2xl shadow xl:col-span-2"
-            >
-                <div class="p-6">
-                    <div
-                        class="mr-4 truncate text-lg font-medium leading-6 tracking-tight"
-                    >
-                        Recent transactions
-                    </div>
-                    <div class="text-secondary font-medium">
-                        1 pending, 4 completed
-                    </div>
-                </div>
-                <div class="mx-6 overflow-x-auto">
-                    <table
-                        class="w-full bg-transparent"
-                        mat-table
-                        matSort
-                        [dataSource]="recentTransactionsDataSource"
-                        [trackBy]="trackByFn"
-                        #recentTransactionsTable
-                    >
-                        <!-- Transaction ID -->
-                        <ng-container matColumnDef="transactionId">
-                            <th
-                                mat-header-cell
-                                mat-sort-header
-                                *matHeaderCellDef
-                            >
-                                Transaction ID
-                            </th>
-                            <td mat-cell *matCellDef="let transaction">
-                                <span
-                                    class="text-secondary whitespace-nowrap pr-6 text-sm font-medium"
-                                >
-                                    {{ transaction.transactionId }}
-                                </span>
-                            </td>
-                        </ng-container>
-
-                        <!-- Date -->
-                        <ng-container matColumnDef="date">
-                            <th
-                                mat-header-cell
-                                mat-sort-header
-                                *matHeaderCellDef
-                            >
-                                Date
-                            </th>
-                            <td mat-cell *matCellDef="let transaction">
-                                <span class="whitespace-nowrap pr-6">
-                                    {{ transaction.date | date: 'MMM dd, y' }}
-                                </span>
-                            </td>
-                        </ng-container>
-
-                        <!-- Name -->
-                        <ng-container matColumnDef="name">
-                            <th
-                                mat-header-cell
-                                mat-sort-header
-                                *matHeaderCellDef
-                            >
-                                Name
-                            </th>
-                            <td mat-cell *matCellDef="let transaction">
-                                <span class="whitespace-nowrap pr-6">
-                                    {{ transaction.name }}
-                                </span>
-                            </td>
-                        </ng-container>
-
-                        <!-- Amount -->
-                        <ng-container matColumnDef="amount">
-                            <th
-                                mat-header-cell
-                                mat-sort-header
-                                *matHeaderCellDef
-                            >
-                                Amount
-                            </th>
-                            <td mat-cell *matCellDef="let transaction">
-                                <span
-                                    class="whitespace-nowrap pr-6 font-medium"
-                                >
-                                    {{ transaction.amount | currency: 'USD' }}
-                                </span>
-                            </td>
-                        </ng-container>
-
-                        <!-- Status -->
-                        <ng-container matColumnDef="status">
-                            <th
-                                mat-header-cell
-                                mat-sort-header
-                                *matHeaderCellDef
-                            >
-                                Status
-                            </th>
-                            <td mat-cell *matCellDef="let transaction">
-                                <span
-                                    class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide"
-                                    [ngClass]="{
-                                        'bg-red-200 text-red-800 dark:bg-red-600 dark:text-red-50':
-                                            transaction.status === 'pending',
-                                        'bg-green-200 text-green-800 dark:bg-green-600 dark:text-green-50':
-                                            transaction.status === 'completed',
-                                    }"
-                                >
-                                    <span
-                                        class="whitespace-nowrap leading-relaxed"
-                                        >{{ transaction.status }}</span
-                                    >
-                                </span>
-                            </td>
-                        </ng-container>
-
-                        <!-- Footer -->
-                        <ng-container matColumnDef="recentOrdersTableFooter">
-                            <td
-                                class="border-0 px-0 py-6"
-                                mat-footer-cell
-                                *matFooterCellDef
-                                colspan="6"
-                            >
-                                <button mat-stroked-button>
-                                    See all transactions
-                                </button>
-                            </td>
-                        </ng-container>
-
-                        <tr
-                            mat-header-row
-                            *matHeaderRowDef="recentTransactionsTableColumns"
-                        ></tr>
-                        <tr
-                            class="order-row h-16"
-                            mat-row
-                            *matRowDef="
-                                let row;
-                                columns: recentTransactionsTableColumns
-                            "
-                        ></tr>
-                        <tr
-                            class="h-16 border-0"
-                            mat-footer-row
-                            *matFooterRowDef="['recentOrdersTableFooter']"
-                        ></tr>
-                    </table>
-                </div>
-            </div>
-
-            <!-- Budget -->
-            <div class="bg-card flex flex-auto flex-col rounded-2xl p-6 shadow">
-                <div class="flex items-center">
-                    <div class="flex flex-col">
-                        <div
-                            class="mr-4 truncate text-lg font-medium leading-6 tracking-tight"
-                        >
-                            Budget
-                        </div>
-                        <div class="text-secondary font-medium">
-                            Monthly budget summary
-                        </div>
-                    </div>
-                    <div class="-mr-2 -mt-2 ml-auto">
+                <!-- Buscador -->
+                <div class="w-full max-w-md">
+                    <mat-form-field class="w-full" appearance="outline">
+                        <mat-label>Buscar usuario</mat-label>
+                        <input
+                            matInput
+                            type="search"
+                            [ngModel]="searchTerm"
+                            (ngModelChange)="onSearchChange($event)"
+                            placeholder="Ej: Juan, administrador, correo@empresa.com" />
                         <button
+                            *ngIf="searchTerm"
+                            matSuffix
                             mat-icon-button
-                            [matMenuTriggerFor]="budgetMenu"
-                        >
-                            <mat-icon
-                                class="icon-size-5"
-                                [svgIcon]="'heroicons_mini:ellipsis-vertical'"
-                            ></mat-icon>
+                            aria-label="Borrar búsqueda"
+                            (click)="onSearchChange('')">
+                            <mat-icon svgIcon="heroicons_outline:x-mark"></mat-icon>
                         </button>
-                        <mat-menu #budgetMenu="matMenu">
-                            <button mat-menu-item>Expenses breakdown</button>
-                            <button mat-menu-item>Savings breakdown</button>
-                            <button mat-menu-item>Bills breakdown</button>
-                            <mat-divider class="my-2"></mat-divider>
-                            <button mat-menu-item>
-                                <span class="flex items-center">
-                                    <mat-icon
-                                        class="mr-3 icon-size-5"
-                                        [svgIcon]="'heroicons_solid:printer'"
-                                    ></mat-icon>
-                                    <span>Print budget summary</span>
-                                </span>
-                            </button>
-                            <button mat-menu-item>
-                                <span class="flex items-center">
-                                    <mat-icon
-                                        class="mr-3 icon-size-5"
-                                        [svgIcon]="'heroicons_solid:envelope'"
-                                    ></mat-icon>
-                                    <span>Email budget summary</span>
-                                </span>
-                            </button>
-                        </mat-menu>
+                        <mat-icon matPrefix svgIcon="heroicons_outline:magnifying-glass"></mat-icon>
+                    </mat-form-field>
+                </div>
+            </div>
+        </div>
+
+        <!-- TABLA DE USUARIOS -->
+        <div class="mt-6 rounded-2xl bg-card p-4 shadow-sm">
+            <!-- Encabezado tabla -->
+            <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <div class="text-lg font-semibold leading-6 tracking-tight">
+                        Usuarios registrados
+                    </div>
+                    <div class="text-secondary text-xs font-medium">
+                        {{ dataSource?.data?.length || 0 }} usuario(s) encontrados
+                        después de aplicar los filtros.
                     </div>
                 </div>
-                <div class="mt-6">
-                    Last month; you had <strong>223</strong> expense
-                    transactions, <strong>12</strong> savings entries and
-                    <strong>4</strong> bills.
-                </div>
-                <div class="my-8 space-y-8">
-                    <div class="flex flex-col">
-                        <div class="flex items-center">
-                            <div
-                                class="flex h-14 w-14 items-center justify-center rounded bg-red-100 text-red-800 dark:bg-red-600 dark:text-red-50"
-                            >
-                                <mat-icon
-                                    class="text-current"
-                                    [svgIcon]="'heroicons_outline:credit-card'"
-                                ></mat-icon>
-                            </div>
-                            <div class="ml-4 flex-auto leading-none">
-                                <div class="text-secondary text-sm font-medium">
-                                    Expenses
-                                </div>
-                                <div class="mt-2 text-2xl font-medium">
-                                    {{ data.budget.expenses | currency: 'USD' }}
-                                </div>
-                                <mat-progress-bar
-                                    class="mt-3 rounded-full"
-                                    [color]="'warn'"
-                                    [mode]="'determinate'"
-                                    [value]="
-                                        (data.budget.expenses * 100) /
-                                        data.budget.expensesLimit
-                                    "
-                                ></mat-progress-bar>
-                            </div>
-                            <div
-                                class="ml-6 mt-auto flex min-w-18 items-end justify-end"
-                            >
-                                <div class="text-lg leading-none">2.6%</div>
-                                <mat-icon
-                                    class="ml-1 text-green-600 icon-size-4"
-                                    [svgIcon]="'heroicons_mini:arrow-long-down'"
-                                ></mat-icon>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="flex flex-col">
-                        <div class="flex items-center">
-                            <div
-                                class="flex h-14 w-14 items-center justify-center rounded bg-indigo-100 text-indigo-800 dark:bg-indigo-600 dark:text-indigo-50"
-                            >
-                                <mat-icon
-                                    class="text-current"
-                                    [svgIcon]="'heroicons_outline:banknotes'"
-                                ></mat-icon>
-                            </div>
-                            <div class="ml-4 flex-auto leading-none">
-                                <div class="text-secondary text-sm font-medium">
-                                    Savings
-                                </div>
-                                <div class="mt-2 text-2xl font-medium">
-                                    {{ data.budget.savings | currency: 'USD' }}
-                                </div>
-                                <mat-progress-bar
-                                    class="mt-3 rounded-full"
-                                    [mode]="'determinate'"
-                                    [value]="
-                                        (data.budget.savings * 100) /
-                                        data.budget.savingsGoal
-                                    "
-                                ></mat-progress-bar>
-                            </div>
-                            <div
-                                class="ml-6 mt-auto flex min-w-18 items-end justify-end"
-                            >
-                                <div class="text-lg leading-none">12.7%</div>
-                                <mat-icon
-                                    class="ml-1 text-red-600 icon-size-4"
-                                    [svgIcon]="'heroicons_mini:arrow-long-up'"
-                                ></mat-icon>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="flex flex-col">
-                        <div class="flex items-center">
-                            <div
-                                class="flex h-14 w-14 items-center justify-center rounded bg-teal-100 text-teal-800 dark:bg-teal-600 dark:text-teal-50"
-                            >
-                                <mat-icon
-                                    class="text-current"
-                                    [svgIcon]="'heroicons_outline:light-bulb'"
-                                ></mat-icon>
-                            </div>
-                            <div class="ml-4 flex-auto leading-none">
-                                <div class="text-secondary text-sm font-medium">
-                                    Bills
-                                </div>
-                                <div class="mt-2 text-2xl font-medium">
-                                    {{ data.budget.bills | currency: 'USD' }}
-                                </div>
-                                <mat-progress-bar
-                                    class="mt-3 rounded-full"
-                                    [mode]="'determinate'"
-                                    [value]="
-                                        (data.budget.bills * 100) /
-                                        data.budget.billsLimit
-                                    "
-                                ></mat-progress-bar>
-                            </div>
-                            <div
-                                class="ml-6 mt-auto flex min-w-18 items-end justify-end"
-                            >
-                                <div class="text-lg leading-none">105.7%</div>
-                                <mat-icon
-                                    class="ml-1 text-red-600 icon-size-4"
-                                    [svgIcon]="'heroicons_mini:arrow-long-up'"
-                                ></mat-icon>
-                            </div>
-                        </div>
-                        <div class="text-secondary mt-3 text-md">
-                            Exceeded your personal limit! Be careful next month.
-                        </div>
-                    </div>
-                </div>
-                <div class="mt-auto flex items-center">
-                    <button class="mt-2" mat-stroked-button>
-                        Download Summary
+
+                <div class="flex items-center gap-2">
+                    <button
+                        mat-stroked-button
+                        class="hidden text-xs sm:inline-flex"
+                        (click)="crearUsuario()">
+                        <mat-icon class="icon-size-4" svgIcon="heroicons_outline:user-plus"></mat-icon>
+                        <span class="ml-1">Crear usuario</span>
                     </button>
                 </div>
+            </div>
+
+            <!-- Tabla -->
+            <div class="overflow-auto rounded-xl border border-default">
+                <table
+                    mat-table
+                    [dataSource]="dataSource"
+                    matSort
+                    class="min-w-full border-0 text-sm">
+
+                    <!-- Nombre -->
+                    <ng-container matColumnDef="nombre">
+                        <th mat-header-cell *matHeaderCellDef mat-sort-header class="whitespace-nowrap px-4 py-3">
+                            Nombre
+                        </th>
+                        <td mat-cell *matCellDef="let row" class="px-4 py-3">
+                            <div class="flex flex-col">
+                                <span class="font-medium text-sm">
+                                    {{ row.nombre }}
+                                </span>
+                                <span class="text-xs text-secondary">
+                                    ID: {{ row.id_usuario }}
+                                </span>
+                            </div>
+                        </td>
+                    </ng-container>
+
+                    <!-- Correo -->
+                    <ng-container matColumnDef="correo">
+                        <th mat-header-cell *matHeaderCellDef mat-sort-header class="whitespace-nowrap px-4 py-3">
+                            Correo
+                        </th>
+                        <td mat-cell *matCellDef="let row" class="px-4 py-3">
+                            <div class="flex items-center gap-2">
+                                <mat-icon
+                                    class="text-secondary icon-size-4"
+                                    svgIcon="heroicons_outline:envelope"></mat-icon>
+                                <span class="truncate text-xs md:text-sm">
+                                    {{ row.correo }}
+                                </span>
+                            </div>
+                        </td>
+                    </ng-container>
+
+                    <!-- Entidad -->
+                    <ng-container matColumnDef="entidad">
+                        <th mat-header-cell *matHeaderCellDef mat-sort-header class="whitespace-nowrap px-4 py-3">
+                            Entidad
+                        </th>
+                        <td mat-cell *matCellDef="let row" class="px-4 py-3">
+                            <span class="text-xs font-medium md:text-sm">
+                                {{ row.entidadNombre || 'Sin entidad' }}
+                            </span>
+                        </td>
+                    </ng-container>
+
+                    <!-- Estado -->
+                    <ng-container matColumnDef="estado">
+                        <th mat-header-cell *matHeaderCellDef class="whitespace-nowrap px-4 py-3">
+                            Estado
+                        </th>
+                        <td mat-cell *matCellDef="let row" class="px-4 py-3">
+                            <span
+                                class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold"
+                                [ngClass]="{
+                                    'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300':
+                                        row.estadoTexto === 'ACTIVO',
+                                    'bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-300':
+                                        row.estadoTexto === 'INACTIVO'
+                                }">
+                                <span
+                                    class="mr-1 h-1.5 w-1.5 rounded-full"
+                                    [ngClass]="{
+                                        'bg-emerald-500': row.estadoTexto === 'ACTIVO',
+                                        'bg-red-500': row.estadoTexto === 'INACTIVO'
+                                    }"></span>
+                                {{ row.estadoTexto }}
+                            </span>
+                        </td>
+                    </ng-container>
+
+                    <!-- Fecha creación -->
+                    <ng-container matColumnDef="fecha_creacion">
+                        <th mat-header-cell *matHeaderCellDef mat-sort-header class="whitespace-nowrap px-4 py-3">
+                            Creado
+                        </th>
+                        <td mat-cell *matCellDef="let row" class="px-4 py-3">
+                            <div class="flex flex-col text-xs">
+                                <span>
+                                    {{ row.fecha_creacion | date: 'dd/MM/yyyy' }}
+                                </span>
+                                <span class="text-secondary">
+                                    {{ row.fecha_creacion | date: 'shortTime' }}
+                                </span>
+                            </div>
+                        </td>
+                    </ng-container>
+
+                    <!-- Último login -->
+                    <ng-container matColumnDef="ultimo_login">
+                        <th mat-header-cell *matHeaderCellDef class="whitespace-nowrap px-4 py-3">
+                            Último ingreso
+                        </th>
+                        <td mat-cell *matCellDef="let row" class="px-4 py-3 text-xs">
+                            <ng-container *ngIf="row.ultimo_login; else noLogin">
+                                <div class="flex flex-col">
+                                    <span>
+                                        {{ row.ultimo_login | date: 'dd/MM/yyyy' }}
+                                    </span>
+                                    <span class="text-secondary">
+                                        {{ row.ultimo_login | date: 'shortTime' }}
+                                    </span>
+                                </div>
+                            </ng-container>
+                            <ng-template #noLogin>
+                                <span class="text-secondary italic">Sin ingreso</span>
+                            </ng-template>
+                        </td>
+                    </ng-container>
+
+                    <!-- Acciones -->
+                    <ng-container matColumnDef="acciones">
+                        <th mat-header-cell *matHeaderCellDef class="whitespace-nowrap px-4 py-3 text-right">
+                            Acciones
+                        </th>
+                        <td mat-cell *matCellDef="let row" class="px-4 py-3 text-right">
+                            <div class="inline-flex items-center gap-1">
+                                <button
+                                    mat-icon-button
+                                    matTooltip="Editar usuario"
+                                    (click)="editarUsuario(row)">
+                                    <mat-icon svgIcon="heroicons_outline:pencil-square"></mat-icon>
+                                </button>
+                                <button
+                                    mat-icon-button
+                                    matTooltip="Eliminar usuario"
+                                    (click)="eliminarUsuario(row)">
+                                    <mat-icon class="text-red-500" svgIcon="heroicons_outline:trash"></mat-icon>
+                                </button>
+                            </div>
+                        </td>
+                    </ng-container>
+
+                    <!-- Header y rows -->
+                    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                    <tr
+                        mat-row
+                        *matRowDef="let row; columns: displayedColumns"
+                        (click)="$event.stopPropagation()"
+                        [class.bg-hover]="true"
+                        class="hover:bg-hover cursor-default border-t border-default"
+                        [ngClass]="{ 'opacity-70': row.estadoTexto === 'INACTIVO' }">
+                    </tr>
+
+                    <!-- Fila vacía -->
+                    <tr class="border-t border-default" *ngIf="(dataSource?.data || []).length === 0">
+                        <td class="px-4 py-6 text-center text-sm text-secondary" [attr.colspan]="displayedColumns.length">
+                            No se encontraron usuarios con los filtros actuales.
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- Paginación -->
+            <div class="mt-4 flex justify-end">
+                <mat-paginator
+                    [length]="dataSource?.data?.length || 0"
+                    [pageSize]="10"
+                    [pageSizeOptions]="[5, 10, 25, 50]">
+                </mat-paginator>
             </div>
         </div>
     </div>

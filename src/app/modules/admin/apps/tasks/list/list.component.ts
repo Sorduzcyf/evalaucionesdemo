@@ -1,284 +1,190 @@
-import {
-    CdkDrag,
-    CdkDragDrop,
-    CdkDragHandle,
-    CdkDragPreview,
-    CdkDropList,
-    moveItemInArray,
-} from '@angular/cdk/drag-drop';
-import { DOCUMENT, DatePipe, NgClass, TitleCasePipe } from '@angular/common';
+/* eslint-disable */
 import {
     ChangeDetectionStrategy,
     ChangeDetectorRef,
     Component,
-    Inject,
     OnDestroy,
     OnInit,
     ViewChild,
     ViewEncapsulation,
 } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatDrawer, MatSidenavModule } from '@angular/material/sidenav';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatTableDataSource, MatTableModule } from '@angular/material/table';
+import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
+import { MatSort, MatSortModule } from '@angular/material/sort';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import {
-    ActivatedRoute,
-    Router,
-    RouterLink,
-    RouterOutlet,
-} from '@angular/router';
-import {
-    FuseNavigationService,
-    FuseVerticalNavigationComponent,
-} from '@fuse/components/navigation';
-import { FuseMediaWatcherService } from '@fuse/services/media-watcher';
-import { TasksService } from 'app/modules/admin/apps/tasks/tasks.service';
-import { Tag, Task } from 'app/modules/admin/apps/tasks/tasks.types';
-import { Subject, filter, fromEvent, takeUntil } from 'rxjs';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+
+import { Subject, takeUntil } from 'rxjs';
+import { Task, TaskFilter } from '../tasks.types';
+import { TasksService } from '../tasks.service';
 
 @Component({
     selector: 'tasks-list',
+    standalone: true,
     templateUrl: './list.component.html',
+    styleUrls: ['./list.component.scss'],
     encapsulation: ViewEncapsulation.None,
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
-        MatSidenavModule,
-        RouterOutlet,
-        MatButtonModule,
-        MatTooltipModule,
-        MatIconModule,
-        CdkDropList,
-        CdkDrag,
-        NgClass,
-        CdkDragPreview,
-        CdkDragHandle,
+        CommonModule,
         RouterLink,
-        TitleCasePipe,
-        DatePipe,
+        MatButtonModule,
+        MatIconModule,
+        MatFormFieldModule,
+        MatInputModule,
+        MatSelectModule,
+        MatChipsModule,
+        MatTableModule,
+        MatPaginatorModule,
+        MatSortModule,
+        MatTooltipModule,
+        MatSlideToggleModule,
     ],
 })
-export class TasksListComponent implements OnInit, OnDestroy {
-    @ViewChild('matDrawer', { static: true }) matDrawer: MatDrawer;
+export class ListComponent implements OnInit, OnDestroy {
+    displayedColumns: string[] = [
+        'id',
+        'texto',
+        'tipo',
+        'obligatoria',
+        'banco',
+        'estado',
+        'acciones',
+    ];
+    dataSource = new MatTableDataSource<Task>([]);
 
-    drawerMode: 'side' | 'over';
-    selectedTask: Task;
-    tags: Tag[];
-    tasks: Task[];
-    tasksCount: any = {
-        completed: 0,
-        incomplete: 0,
-        total: 0,
+    filter: TaskFilter = {
+        search: '',
+        tipo: 'todos',
+        obligatoria: 'todas',
+        estado: 'todas',
     };
-    private _unsubscribeAll: Subject<any> = new Subject<any>();
 
-    /**
-     * Constructor
-     */
+    @ViewChild(MatPaginator) paginator!: MatPaginator;
+    @ViewChild(MatSort) sort!: MatSort;
+
+    private _unsubscribeAll = new Subject<void>();
+
     constructor(
-        private _activatedRoute: ActivatedRoute,
-        private _changeDetectorRef: ChangeDetectorRef,
-        @Inject(DOCUMENT) private _document: any,
-        private _router: Router,
         private _tasksService: TasksService,
-        private _fuseMediaWatcherService: FuseMediaWatcherService,
-        private _fuseNavigationService: FuseNavigationService
+        private _changeDetectorRef: ChangeDetectorRef,
+        private _router: Router
     ) {}
 
-    // -----------------------------------------------------------------------------------------------------
-    // @ Lifecycle hooks
-    // -----------------------------------------------------------------------------------------------------
-
-    /**
-     * On init
-     */
     ngOnInit(): void {
-        // Get the tags
-        this._tasksService.tags$
-            .pipe(takeUntil(this._unsubscribeAll))
-            .subscribe((tags: Tag[]) => {
-                this.tags = tags;
+        this._loadData();
 
-                // Mark for check
-                this._changeDetectorRef.markForCheck();
-            });
-
-        // Get the tasks
         this._tasksService.tasks$
             .pipe(takeUntil(this._unsubscribeAll))
-            .subscribe((tasks: Task[]) => {
-                this.tasks = tasks;
-
-                // Update the counts
-                this.tasksCount.total = this.tasks.filter(
-                    (task) => task.type === 'task'
-                ).length;
-                this.tasksCount.completed = this.tasks.filter(
-                    (task) => task.type === 'task' && task.completed
-                ).length;
-                this.tasksCount.incomplete =
-                    this.tasksCount.total - this.tasksCount.completed;
-
-                // Mark for check
-                this._changeDetectorRef.markForCheck();
-
-                // Update the count on the navigation
-                setTimeout(() => {
-                    // Get the component -> navigation data -> item
-                    const mainNavigationComponent =
-                        this._fuseNavigationService.getComponent<FuseVerticalNavigationComponent>(
-                            'mainNavigation'
-                        );
-
-                    // If the main navigation component exists...
-                    if (mainNavigationComponent) {
-                        const mainNavigation =
-                            mainNavigationComponent.navigation;
-                        const menuItem = this._fuseNavigationService.getItem(
-                            'apps.tasks',
-                            mainNavigation
-                        );
-
-                        // Update the subtitle of the item
-                        menuItem.subtitle =
-                            this.tasksCount.incomplete + ' remaining tasks';
-
-                        // Refresh the navigation
-                        mainNavigationComponent.refresh();
-                    }
-                });
-            });
-
-        // Get the task
-        this._tasksService.task$
-            .pipe(takeUntil(this._unsubscribeAll))
-            .subscribe((task: Task) => {
-                this.selectedTask = task;
-
-                // Mark for check
-                this._changeDetectorRef.markForCheck();
-            });
-
-        // Subscribe to media query change
-        this._fuseMediaWatcherService
-            .onMediaQueryChange$('(min-width: 1440px)')
-            .pipe(takeUntil(this._unsubscribeAll))
-            .subscribe((state) => {
-                // Calculate the drawer mode
-                this.drawerMode = state.matches ? 'side' : 'over';
-
-                // Mark for check
-                this._changeDetectorRef.markForCheck();
-            });
-
-        // Listen for shortcuts
-        fromEvent(this._document, 'keydown')
-            .pipe(
-                takeUntil(this._unsubscribeAll),
-                filter<KeyboardEvent>(
-                    (event) =>
-                        (event.ctrlKey === true || event.metaKey) && // Ctrl or Cmd
-                        (event.key === '/' || event.key === '.') // '/' or '.' key
-                )
-            )
-            .subscribe((event: KeyboardEvent) => {
-                // If the '/' pressed
-                if (event.key === '/') {
-                    this.createTask('task');
+            .subscribe((tasks) => {
+                this.dataSource.data = tasks;
+                if (this.paginator) {
+                    this.dataSource.paginator = this.paginator;
                 }
-
-                // If the '.' pressed
-                if (event.key === '.') {
-                    this.createTask('section');
+                if (this.sort) {
+                    this.dataSource.sort = this.sort;
                 }
+                this._applyFilterPredicate();
+                this._changeDetectorRef.markForCheck();
             });
     }
 
-    /**
-     * On destroy
-     */
+    private _loadData(): void {
+        this._tasksService
+            .getTasks(this.filter)
+            .pipe(takeUntil(this._unsubscribeAll))
+            .subscribe();
+    }
+
+    private _applyFilterPredicate(): void {
+        const f = { ...this.filter };
+        this.dataSource.filterPredicate = (item: Task) => {
+            const term = (f.search || '').toLowerCase();
+
+            const matchesText =
+                !term ||
+                item.texto.toLowerCase().includes(term) ||
+                item.id_pregunta.toString().includes(term);
+
+            const matchesTipo =
+                !f.tipo || f.tipo === 'todos' || item.tipo === f.tipo;
+
+            const matchesObl =
+                !f.obligatoria ||
+                f.obligatoria === 'todas' ||
+                item.obligatoria === (f.obligatoria === 'si');
+
+            const matchesEstado =
+                !f.estado ||
+                f.estado === 'todas' ||
+                (f.estado === 'activa'
+                    ? item.id_status === 1
+                    : item.id_status !== 1);
+
+            return matchesText && matchesTipo && matchesObl && matchesEstado;
+        };
+
+        this.dataSource.filter = Math.random().toString();
+    }
+
+    onSearchChange(value: string): void {
+        this.filter.search = value;
+        this._applyFilterPredicate();
+    }
+
+    onTipoChange(value: any): void {
+        this.filter.tipo = value;
+        this._applyFilterPredicate();
+    }
+
+    onObligatoriaChange(value: any): void {
+        this.filter.obligatoria = value;
+        this._applyFilterPredicate();
+    }
+
+    onEstadoChange(value: any): void {
+        this.filter.estado = value;
+        this._applyFilterPredicate();
+    }
+
+    crearPregunta(): void {
+        this._router.navigate(['./tasks', 'new']);
+    }
+
+    editarPregunta(row: Task): void {
+        this._router.navigate(['./tasks', row.id_pregunta]);
+    }
+
+    eliminarPregunta(row: Task): void {
+        if (!confirm('¿Eliminar esta pregunta del banco?')) {
+            return;
+        }
+
+        this._tasksService
+            .deleteTask(row.id_pregunta)
+            .pipe(takeUntil(this._unsubscribeAll))
+            .subscribe((isDeleted) => {
+                if (!isDeleted) {
+                    return;
+                }
+                this._loadData();
+            });
+    }
+
+    trackById(_index: number, item: Task): number {
+        return item.id_pregunta;
+    }
+
     ngOnDestroy(): void {
-        // Unsubscribe from all subscriptions
-        this._unsubscribeAll.next(null);
+        this._unsubscribeAll.next();
         this._unsubscribeAll.complete();
-    }
-
-    // -----------------------------------------------------------------------------------------------------
-    // @ Public methods
-    // -----------------------------------------------------------------------------------------------------
-
-    /**
-     * On backdrop clicked
-     */
-    onBackdropClicked(): void {
-        // Go back to the list
-        this._router.navigate(['./'], { relativeTo: this._activatedRoute });
-
-        // Mark for check
-        this._changeDetectorRef.markForCheck();
-    }
-
-    /**
-     * Create task
-     *
-     * @param type
-     */
-    createTask(type: 'task' | 'section'): void {
-        // Create the task
-        this._tasksService.createTask(type).subscribe((newTask) => {
-            // Go to the new task
-            this._router.navigate(['./', newTask.id], {
-                relativeTo: this._activatedRoute,
-            });
-
-            // Mark for check
-            this._changeDetectorRef.markForCheck();
-        });
-    }
-
-    /**
-     * Toggle the completed status
-     * of the given task
-     *
-     * @param task
-     */
-    toggleCompleted(task: Task): void {
-        // Toggle the completed status
-        task.completed = !task.completed;
-
-        // Update the task on the server
-        this._tasksService.updateTask(task.id, task).subscribe();
-
-        // Mark for check
-        this._changeDetectorRef.markForCheck();
-    }
-
-    /**
-     * Task dropped
-     *
-     * @param event
-     */
-    dropped(event: CdkDragDrop<Task[]>): void {
-        // Move the item in the array
-        moveItemInArray(
-            event.container.data,
-            event.previousIndex,
-            event.currentIndex
-        );
-
-        // Save the new order
-        this._tasksService.updateTasksOrders(event.container.data).subscribe();
-
-        // Mark for check
-        this._changeDetectorRef.markForCheck();
-    }
-
-    /**
-     * Track by function for ngFor loops
-     *
-     * @param index
-     * @param item
-     */
-    trackByFn(index: number, item: any): any {
-        return item.id || index;
     }
 }

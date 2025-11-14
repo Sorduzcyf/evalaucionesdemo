@@ -1,20 +1,15 @@
-import {
-    ChangeDetectionStrategy,
-    Component,
-    ViewEncapsulation,
-} from '@angular/core';
+/* eslint-disable */
+import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
 @Component({
     selector: 'tasks',
-    templateUrl: './tasks.component.html',
+    standalone: true,
+    template: `
+        <router-outlet></router-outlet>
+    `,
     encapsulation: ViewEncapsulation.None,
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [RouterOutlet],
 })
-export class TasksComponent {
-    /**
-     * Constructor
-     */
-    constructor() {}
-}
+export class TasksComponent {}

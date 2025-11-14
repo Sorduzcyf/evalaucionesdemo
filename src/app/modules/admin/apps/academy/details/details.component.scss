@@ -1,0 +1,24 @@
+/* Estilos específicos para el constructor 360° */
+
+evaluation-details,
+[evaluation-details] {
+    .step-circle {
+        @apply bg-card text-primary ring-gray-300;
+    }
+
+    .step-current {
+        @apply bg-primary text-on-primary ring-primary;
+    }
+
+    .step-done {
+        @apply bg-primary text-on-primary ring-transparent;
+    }
+
+    .step-pending {
+        @apply bg-card text-secondary ring-gray-300;
+    }
+
+    .current-step .step-circle {
+        @apply ring-2 ring-primary;
+    }
+}

@@ -1,11 +1,5 @@
+/* eslint-disable */
 import {
-    AsyncPipe,
-    CurrencyPipe,
-    NgClass,
-    NgTemplateOutlet,
-} from '@angular/common';
-import {
-    AfterViewInit,
     ChangeDetectionStrategy,
     ChangeDetectorRef,
     Component,
@@ -14,638 +8,254 @@ import {
     ViewChild,
     ViewEncapsulation,
 } from '@angular/core';
-import {
-    FormsModule,
-    ReactiveFormsModule,
-    UntypedFormBuilder,
-    UntypedFormControl,
-    UntypedFormGroup,
-    Validators,
-} from '@angular/forms';
+import { CommonModule } from '@angular/common';
+
 import { MatButtonModule } from '@angular/material/button';
-import {
-    MatCheckboxChange,
-    MatCheckboxModule,
-} from '@angular/material/checkbox';
-import { MatOptionModule, MatRippleModule } from '@angular/material/core';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatTableDataSource, MatTableModule } from '@angular/material/table';
+import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { MatSort, MatSortModule } from '@angular/material/sort';
-import { fuseAnimations } from '@fuse/animations';
-import { FuseConfirmationService } from '@fuse/services/confirmation';
-import { InventoryService } from 'app/modules/admin/apps/ecommerce/inventory/inventory.service';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatBadgeModule } from '@angular/material/badge';
+
 import {
     InventoryBrand,
     InventoryCategory,
-    InventoryPagination,
     InventoryProduct,
     InventoryTag,
     InventoryVendor,
-} from 'app/modules/admin/apps/ecommerce/inventory/inventory.types';
-import {
-    Observable,
-    Subject,
-    debounceTime,
-    map,
-    merge,
-    switchMap,
-    takeUntil,
-} from 'rxjs';
+} from '../inventory.types';
+import { InventoryService } from '../inventory.service';
+import { Subject, takeUntil } from 'rxjs';
 
 @Component({
     selector: 'inventory-list',
+    standalone: true,
     templateUrl: './inventory.component.html',
-    styles: [
-        /* language=SCSS */
-        `
-            .inventory-grid {
-                grid-template-columns: 48px auto 40px;
-
-                @screen sm {
-                    grid-template-columns: 48px auto 112px 72px;
-                }
-
-                @screen md {
-                    grid-template-columns: 48px 112px auto 112px 72px;
-                }
-
-                @screen lg {
-                    grid-template-columns: 48px 112px auto 112px 96px 96px 72px;
-                }
-            }
-        `,
-    ],
     encapsulation: ViewEncapsulation.None,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    animations: fuseAnimations,
     imports: [
-        MatProgressBarModule,
-        MatFormFieldModule,
-        MatIconModule,
-        MatInputModule,
-        FormsModule,
-        ReactiveFormsModule,
+        CommonModule,
         MatButtonModule,
-        MatSortModule,
-        NgTemplateOutlet,
-        MatPaginatorModule,
-        NgClass,
-        MatSlideToggleModule,
+        MatIconModule,
+        MatFormFieldModule,
+        MatInputModule,
         MatSelectModule,
-        MatOptionModule,
-        MatCheckboxModule,
-        MatRippleModule,
-        AsyncPipe,
-        CurrencyPipe,
+        MatTableModule,
+        MatPaginatorModule,
+        MatSortModule,
+        MatChipsModule,
+        MatTooltipModule,
+        MatMenuModule,
+        MatBadgeModule,
     ],
 })
-export class InventoryListComponent
-    implements OnInit, AfterViewInit, OnDestroy
-{
-    @ViewChild(MatPaginator) private _paginator: MatPaginator;
-    @ViewChild(MatSort) private _sort: MatSort;
+export class InventoryListComponent implements OnInit, OnDestroy {
+    // Columnas de la tabla
+    displayedColumns: string[] = [
+        'codigo',
+        'nombre',
+        'categoria',
+        'entidad',
+        'nivel',
+        'peso',
+        'estado',
+        'tags',
+        'acciones',
+    ];
+    dataSource = new MatTableDataSource<InventoryProduct>([]);
 
-    products$: Observable<InventoryProduct[]>;
+    // Filtros
+    searchTerm = '';
+    selectedBrand: number | 'all' = 'all';
+    selectedCategory: number | 'all' = 'all';
+    selectedEstado: 'all' | 'ACTIVO' | 'INACTIVO' = 'all';
 
-    brands: InventoryBrand[];
-    categories: InventoryCategory[];
-    filteredTags: InventoryTag[];
-    flashMessage: 'success' | 'error' | null = null;
-    isLoading: boolean = false;
-    pagination: InventoryPagination;
-    searchInputControl: UntypedFormControl = new UntypedFormControl();
-    selectedProduct: InventoryProduct | null = null;
-    selectedProductForm: UntypedFormGroup;
-    tags: InventoryTag[];
-    tagsEditMode: boolean = false;
-    vendors: InventoryVendor[];
-    private _unsubscribeAll: Subject<any> = new Subject<any>();
+    // Catálogos
+    brands: InventoryBrand[] = [];
+    categories: InventoryCategory[] = [];
+    tags: InventoryTag[] = [];
+    vendors: InventoryVendor[] = [];
 
-    /**
-     * Constructor
-     */
+    // Refs Material
+    @ViewChild(MatPaginator) paginator!: MatPaginator;
+    @ViewChild(MatSort) sort!: MatSort;
+
+    private _unsubscribeAll = new Subject<void>();
+
     constructor(
-        private _changeDetectorRef: ChangeDetectorRef,
-        private _fuseConfirmationService: FuseConfirmationService,
-        private _formBuilder: UntypedFormBuilder,
-        private _inventoryService: InventoryService
+        private _inventoryService: InventoryService,
+        private _changeDetectorRef: ChangeDetectorRef
     ) {}
 
-    // -----------------------------------------------------------------------------------------------------
-    // @ Lifecycle hooks
-    // -----------------------------------------------------------------------------------------------------
+    // --------------------------------------------------------------------------------
+    //  CICLO DE VIDA
+    // --------------------------------------------------------------------------------
 
-    /**
-     * On init
-     */
     ngOnInit(): void {
-        // Create the selected product form
-        this.selectedProductForm = this._formBuilder.group({
-            id: [''],
-            category: [''],
-            name: ['', [Validators.required]],
-            description: [''],
-            tags: [[]],
-            sku: [''],
-            barcode: [''],
-            brand: [''],
-            vendor: [''],
-            stock: [''],
-            reserved: [''],
-            cost: [''],
-            basePrice: [''],
-            taxPercent: [''],
-            price: [''],
-            weight: [''],
-            thumbnail: [''],
-            images: [[]],
-            currentImageIndex: [0], // Image index that is currently being viewed
-            active: [false],
-        });
-
-        // Get the brands
+        // Las llamadas ya se disparan por los resolvers, pero nos suscribimos
         this._inventoryService.brands$
             .pipe(takeUntil(this._unsubscribeAll))
-            .subscribe((brands: InventoryBrand[]) => {
-                // Update the brands
+            .subscribe((brands) => {
                 this.brands = brands;
-
-                // Mark for check
                 this._changeDetectorRef.markForCheck();
             });
 
-        // Get the categories
         this._inventoryService.categories$
             .pipe(takeUntil(this._unsubscribeAll))
-            .subscribe((categories: InventoryCategory[]) => {
-                // Update the categories
+            .subscribe((categories) => {
                 this.categories = categories;
-
-                // Mark for check
                 this._changeDetectorRef.markForCheck();
             });
 
-        // Get the pagination
-        this._inventoryService.pagination$
-            .pipe(takeUntil(this._unsubscribeAll))
-            .subscribe((pagination: InventoryPagination) => {
-                // Update the pagination
-                this.pagination = pagination;
-
-                // Mark for check
-                this._changeDetectorRef.markForCheck();
-            });
-
-        // Get the products
-        this.products$ = this._inventoryService.products$;
-
-        // Get the tags
         this._inventoryService.tags$
             .pipe(takeUntil(this._unsubscribeAll))
-            .subscribe((tags: InventoryTag[]) => {
-                // Update the tags
+            .subscribe((tags) => {
                 this.tags = tags;
-                this.filteredTags = tags;
-
-                // Mark for check
                 this._changeDetectorRef.markForCheck();
             });
 
-        // Get the vendors
         this._inventoryService.vendors$
             .pipe(takeUntil(this._unsubscribeAll))
-            .subscribe((vendors: InventoryVendor[]) => {
-                // Update the vendors
+            .subscribe((vendors) => {
                 this.vendors = vendors;
-
-                // Mark for check
                 this._changeDetectorRef.markForCheck();
             });
 
-        // Subscribe to search input field value changes
-        this.searchInputControl.valueChanges
-            .pipe(
-                takeUntil(this._unsubscribeAll),
-                debounceTime(300),
-                switchMap((query) => {
-                    this.closeDetails();
-                    this.isLoading = true;
-                    return this._inventoryService.getProducts(
-                        0,
-                        10,
-                        'name',
-                        'asc',
-                        query
-                    );
-                }),
-                map(() => {
-                    this.isLoading = false;
-                })
-            )
-            .subscribe();
-    }
+        this._inventoryService.products$
+            .pipe(takeUntil(this._unsubscribeAll))
+            .subscribe((products) => {
+                this.dataSource.data = products;
 
-    /**
-     * After view init
-     */
-    ngAfterViewInit(): void {
-        if (this._sort && this._paginator) {
-            // Set the initial sort
-            this._sort.sort({
-                id: 'name',
-                start: 'asc',
-                disableClear: true,
+                if (this.paginator) {
+                    this.dataSource.paginator = this.paginator;
+                }
+                if (this.sort) {
+                    this.dataSource.sort = this.sort;
+                }
+
+                this.applyFilters();
+                this._changeDetectorRef.markForCheck();
             });
-
-            // Mark for check
-            this._changeDetectorRef.markForCheck();
-
-            // If the user changes the sort order...
-            this._sort.sortChange
-                .pipe(takeUntil(this._unsubscribeAll))
-                .subscribe(() => {
-                    // Reset back to the first page
-                    this._paginator.pageIndex = 0;
-
-                    // Close the details
-                    this.closeDetails();
-                });
-
-            // Get products if sort or page changes
-            merge(this._sort.sortChange, this._paginator.page)
-                .pipe(
-                    switchMap(() => {
-                        this.closeDetails();
-                        this.isLoading = true;
-                        return this._inventoryService.getProducts(
-                            this._paginator.pageIndex,
-                            this._paginator.pageSize,
-                            this._sort.active,
-                            this._sort.direction
-                        );
-                    }),
-                    map(() => {
-                        this.isLoading = false;
-                    })
-                )
-                .subscribe();
-        }
     }
 
-    /**
-     * On destroy
-     */
     ngOnDestroy(): void {
-        // Unsubscribe from all subscriptions
-        this._unsubscribeAll.next(null);
+        this._unsubscribeAll.next();
         this._unsubscribeAll.complete();
     }
 
-    // -----------------------------------------------------------------------------------------------------
-    // @ Public methods
-    // -----------------------------------------------------------------------------------------------------
+    // --------------------------------------------------------------------------------
+    //  FILTROS
+    // --------------------------------------------------------------------------------
 
-    /**
-     * Toggle product details
-     *
-     * @param productId
-     */
-    toggleDetails(productId: string): void {
-        // If the product is already selected...
-        if (this.selectedProduct && this.selectedProduct.id === productId) {
-            // Close the details
-            this.closeDetails();
-            return;
-        }
-
-        // Get the product by id
-        this._inventoryService
-            .getProductById(productId)
-            .subscribe((product) => {
-                // Set the selected product
-                this.selectedProduct = product;
-
-                // Fill the form
-                this.selectedProductForm.patchValue(product);
-
-                // Mark for check
-                this._changeDetectorRef.markForCheck();
-            });
+    onSearch(term: string): void {
+        this.searchTerm = term.toLowerCase();
+        this.applyFilters();
     }
 
-    /**
-     * Close the details
-     */
-    closeDetails(): void {
-        this.selectedProduct = null;
+    onBrandChange(value: number | 'all'): void {
+        this.selectedBrand = value;
+        this.applyFilters();
     }
 
-    /**
-     * Cycle through images of selected product
-     */
-    cycleImages(forward: boolean = true): void {
-        // Get the image count and current image index
-        const count = this.selectedProductForm.get('images').value.length;
-        const currentIndex =
-            this.selectedProductForm.get('currentImageIndex').value;
-
-        // Calculate the next and previous index
-        const nextIndex = currentIndex + 1 === count ? 0 : currentIndex + 1;
-        const prevIndex = currentIndex - 1 < 0 ? count - 1 : currentIndex - 1;
-
-        // If cycling forward...
-        if (forward) {
-            this.selectedProductForm
-                .get('currentImageIndex')
-                .setValue(nextIndex);
-        }
-        // If cycling backwards...
-        else {
-            this.selectedProductForm
-                .get('currentImageIndex')
-                .setValue(prevIndex);
-        }
+    onCategoryChange(value: number | 'all'): void {
+        this.selectedCategory = value;
+        this.applyFilters();
     }
 
-    /**
-     * Toggle the tags edit mode
-     */
-    toggleTagsEditMode(): void {
-        this.tagsEditMode = !this.tagsEditMode;
+    onEstadoChange(value: 'all' | 'ACTIVO' | 'INACTIVO'): void {
+        this.selectedEstado = value;
+        this.applyFilters();
     }
 
-    /**
-     * Filter tags
-     *
-     * @param event
-     */
-    filterTags(event): void {
-        // Get the value
-        const value = event.target.value.toLowerCase();
+    applyFilters(): void {
+        const term = this.searchTerm;
+        const brand = this.selectedBrand;
+        const category = this.selectedCategory;
+        const estado = this.selectedEstado;
 
-        // Filter the tags
-        this.filteredTags = this.tags.filter((tag) =>
-            tag.title.toLowerCase().includes(value)
-        );
-    }
+        this.dataSource.filterPredicate = (
+            item: InventoryProduct,
+            _filter: string
+        ) => {
+            const matchesSearch =
+                !term ||
+                item.nombre.toLowerCase().includes(term) ||
+                item.codigo.toLowerCase().includes(term) ||
+                item.descripcion.toLowerCase().includes(term);
 
-    /**
-     * Filter tags input key down event
-     *
-     * @param event
-     */
-    filterTagsInputKeyDown(event): void {
-        // Return if the pressed key is not 'Enter'
-        if (event.key !== 'Enter') {
-            return;
-        }
+            const matchesBrand =
+                brand === 'all' || item.idBrand === Number(brand);
 
-        // If there is no tag available...
-        if (this.filteredTags.length === 0) {
-            // Create the tag
-            this.createTag(event.target.value);
+            const matchesCategory =
+                category === 'all' || item.idCategory === Number(category);
 
-            // Clear the input
-            event.target.value = '';
+            const matchesEstado =
+                estado === 'all' || item.estado === estado;
 
-            // Return
-            return;
-        }
-
-        // If there is a tag...
-        const tag = this.filteredTags[0];
-        const isTagApplied = this.selectedProduct.tags.find(
-            (id) => id === tag.id
-        );
-
-        // If the found tag is already applied to the product...
-        if (isTagApplied) {
-            // Remove the tag from the product
-            this.removeTagFromProduct(tag);
-        } else {
-            // Otherwise add the tag to the product
-            this.addTagToProduct(tag);
-        }
-    }
-
-    /**
-     * Create a new tag
-     *
-     * @param title
-     */
-    createTag(title: string): void {
-        const tag = {
-            title,
+            return (
+                matchesSearch &&
+                matchesBrand &&
+                matchesCategory &&
+                matchesEstado
+            );
         };
 
-        // Create tag on the server
-        this._inventoryService.createTag(tag).subscribe((response) => {
-            // Add the tag to the product
-            this.addTagToProduct(response);
-        });
+        // MatTable usa este cambio para evaluar el filterPredicate
+        this.dataSource.filter = Math.random().toString();
     }
 
-    /**
-     * Update the tag title
-     *
-     * @param tag
-     * @param event
-     */
-    updateTagTitle(tag: InventoryTag, event): void {
-        // Update the title on the tag
-        tag.title = event.target.value;
+    // --------------------------------------------------------------------------------
+    //  HELPERS DE NOMBRE
+    // --------------------------------------------------------------------------------
 
-        // Update the tag on the server
-        this._inventoryService
-            .updateTag(tag.id, tag)
-            .pipe(debounceTime(300))
-            .subscribe();
-
-        // Mark for check
-        this._changeDetectorRef.markForCheck();
+    getBrandName(id: number): string {
+        return this.brands.find((b) => b.id === id)?.nombre ?? '-';
     }
 
-    /**
-     * Delete the tag
-     *
-     * @param tag
-     */
-    deleteTag(tag: InventoryTag): void {
-        // Delete the tag from the server
-        this._inventoryService.deleteTag(tag.id).subscribe();
-
-        // Mark for check
-        this._changeDetectorRef.markForCheck();
+    getCategoryName(id: number): string {
+        return this.categories.find((c) => c.id === id)?.nombre ?? '-';
     }
 
-    /**
-     * Add tag to the product
-     *
-     * @param tag
-     */
-    addTagToProduct(tag: InventoryTag): void {
-        // Add the tag
-        this.selectedProduct.tags.unshift(tag.id);
-
-        // Update the selected product form
-        this.selectedProductForm
-            .get('tags')
-            .patchValue(this.selectedProduct.tags);
-
-        // Mark for check
-        this._changeDetectorRef.markForCheck();
+    getEstadoChipColor(estado: 'ACTIVO' | 'INACTIVO'): string {
+        return estado === 'ACTIVO'
+            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500 dark:text-emerald-50'
+            : 'bg-red-100 text-red-700 dark:bg-red-500 dark:text-red-50';
     }
 
-    /**
-     * Remove tag from the product
-     *
-     * @param tag
-     */
-    removeTagFromProduct(tag: InventoryTag): void {
-        // Remove the tag
-        this.selectedProduct.tags.splice(
-            this.selectedProduct.tags.findIndex((item) => item === tag.id),
-            1
-        );
-
-        // Update the selected product form
-        this.selectedProductForm
-            .get('tags')
-            .patchValue(this.selectedProduct.tags);
-
-        // Mark for check
-        this._changeDetectorRef.markForCheck();
+    getTagById(id: number): InventoryTag | undefined {
+        return this.tags.find((t) => t.id === id);
     }
 
-    /**
-     * Toggle product tag
-     *
-     * @param tag
-     * @param change
-     */
-    toggleProductTag(tag: InventoryTag, change: MatCheckboxChange): void {
-        if (change.checked) {
-            this.addTagToProduct(tag);
-        } else {
-            this.removeTagFromProduct(tag);
+    // --------------------------------------------------------------------------------
+    //  ACCIONES (luego conectas a DataSnap usando InventoryService)
+    // --------------------------------------------------------------------------------
+
+    crearCompetencia(): void {
+        console.log('TODO: abrir modal para crear competencia');
+        // Aquí puedes abrir un dialog / route a un formulario.
+    }
+
+    editarCompetencia(row: InventoryProduct): void {
+        console.log('TODO: editar competencia', row);
+    }
+
+    eliminarCompetencia(row: InventoryProduct): void {
+        if (!confirm(`¿Eliminar la competencia "${row.nombre}"?`)) {
+            return;
         }
-    }
 
-    /**
-     * Should the create tag button be visible
-     *
-     * @param inputValue
-     */
-    shouldShowCreateTagButton(inputValue: string): boolean {
-        return !!!(
-            inputValue === '' ||
-            this.tags.findIndex(
-                (tag) => tag.title.toLowerCase() === inputValue.toLowerCase()
-            ) > -1
-        );
-    }
-
-    /**
-     * Create product
-     */
-    createProduct(): void {
-        // Create the product
-        this._inventoryService.createProduct().subscribe((newProduct) => {
-            // Go to new product
-            this.selectedProduct = newProduct;
-
-            // Fill the form
-            this.selectedProductForm.patchValue(newProduct);
-
-            // Mark for check
-            this._changeDetectorRef.markForCheck();
+        this._inventoryService.deleteCompetencia(row.id).subscribe(() => {
+            console.log('Competencia eliminada');
         });
     }
 
-    /**
-     * Update the selected product using the form data
-     */
-    updateSelectedProduct(): void {
-        // Get the product object
-        const product = this.selectedProductForm.getRawValue();
-
-        // Remove the currentImageIndex field
-        delete product.currentImageIndex;
-
-        // Update the product on the server
-        this._inventoryService
-            .updateProduct(product.id, product)
-            .subscribe(() => {
-                // Show a success message
-                this.showFlashMessage('success');
-            });
-    }
-
-    /**
-     * Delete the selected product using the form data
-     */
-    deleteSelectedProduct(): void {
-        // Open the confirmation dialog
-        const confirmation = this._fuseConfirmationService.open({
-            title: 'Delete product',
-            message:
-                'Are you sure you want to remove this product? This action cannot be undone!',
-            actions: {
-                confirm: {
-                    label: 'Delete',
-                },
-            },
-        });
-
-        // Subscribe to the confirmation dialog closed action
-        confirmation.afterClosed().subscribe((result) => {
-            // If the confirm button pressed...
-            if (result === 'confirmed') {
-                // Get the product object
-                const product = this.selectedProductForm.getRawValue();
-
-                // Delete the product on the server
-                this._inventoryService
-                    .deleteProduct(product.id)
-                    .subscribe(() => {
-                        // Close the details
-                        this.closeDetails();
-                    });
-            }
-        });
-    }
-
-    /**
-     * Show flash message
-     */
-    showFlashMessage(type: 'success' | 'error'): void {
-        // Show the message
-        this.flashMessage = type;
-
-        // Mark for check
-        this._changeDetectorRef.markForCheck();
-
-        // Hide it after 3 seconds
-        setTimeout(() => {
-            this.flashMessage = null;
-
-            // Mark for check
-            this._changeDetectorRef.markForCheck();
-        }, 3000);
-    }
-
-    /**
-     * Track by function for ngFor loops
-     *
-     * @param index
-     * @param item
-     */
-    trackByFn(index: number, item: any): any {
-        return item.id || index;
+    trackById(index: number, item: InventoryProduct): number {
+        return item.id ?? index;
     }
 }

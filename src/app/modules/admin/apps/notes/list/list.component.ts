@@ -1,269 +1,279 @@
-import { AsyncPipe, NgClass } from '@angular/common';
+/* eslint-disable */
 import {
     ChangeDetectionStrategy,
     ChangeDetectorRef,
     Component,
     OnDestroy,
     OnInit,
+    ViewChild,
     ViewEncapsulation,
 } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+
 import { MatButtonModule } from '@angular/material/button';
-import { MatRippleModule } from '@angular/material/core';
-import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatSidenavModule } from '@angular/material/sidenav';
-import { FuseMasonryComponent } from '@fuse/components/masonry';
-import { FuseMediaWatcherService } from '@fuse/services/media-watcher';
-import { NotesDetailsComponent } from 'app/modules/admin/apps/notes/details/details.component';
-import { NotesLabelsComponent } from 'app/modules/admin/apps/notes/labels/labels.component';
-import { NotesService } from 'app/modules/admin/apps/notes/notes.service';
-import { Label, Note } from 'app/modules/admin/apps/notes/notes.types';
-import { cloneDeep } from 'lodash-es';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
+import { MatSelectModule } from '@angular/material/select';
+import { MatSort, MatSortModule } from '@angular/material/sort';
+import { MatTableDataSource, MatTableModule } from '@angular/material/table';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatDividerModule } from '@angular/material/divider';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatRippleModule } from '@angular/material/core';
+
+import { Subject, takeUntil } from 'rxjs';
 import {
-    BehaviorSubject,
-    Observable,
-    Subject,
-    combineLatest,
-    distinctUntilChanged,
-    map,
-    takeUntil,
-} from 'rxjs';
+    PagedResponse,
+    TipoEvaluacion,
+    TipoEvaluacionFilter,
+} from '../notes.types';
+import { NotesService } from '../notes.service';
 
 @Component({
-    selector: 'notes-list',
+    selector: 'app-tipos-evaluacion-list',
+    standalone: true,
     templateUrl: './list.component.html',
     encapsulation: ViewEncapsulation.None,
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
-        MatSidenavModule,
-        MatRippleModule,
-        NgClass,
-        MatIconModule,
+        CommonModule,
+        FormsModule,
+        // Material
         MatButtonModule,
         MatFormFieldModule,
+        MatIconModule,
         MatInputModule,
-        FuseMasonryComponent,
-        AsyncPipe,
+        MatMenuModule,
+        MatPaginatorModule,
+        MatSelectModule,
+        MatSortModule,
+        MatTableModule,
+        MatTooltipModule,
+        MatSlideToggleModule,
+        MatDialogModule,
+        MatDividerModule,
+        MatChipsModule,
+        MatRippleModule,
     ],
 })
-export class NotesListComponent implements OnInit, OnDestroy {
-    labels$: Observable<Label[]>;
-    notes$: Observable<Note[]>;
+export class ListComponent implements OnInit, OnDestroy {
+    displayedColumns: string[] = [
+        'id',
+        'nombre',
+        'descripcion',
+        'estado',
+        'fechas',
+        'acciones',
+    ];
+    dataSource = new MatTableDataSource<TipoEvaluacion>([]);
 
-    drawerMode: 'over' | 'side' = 'side';
-    drawerOpened: boolean = true;
-    filter$: BehaviorSubject<string> = new BehaviorSubject('notes');
-    searchQuery$: BehaviorSubject<string> = new BehaviorSubject(null);
-    masonryColumns: number = 4;
+    totalRegistros = 0;
 
-    private _unsubscribeAll: Subject<any> = new Subject<any>();
+    filtro: TipoEvaluacionFilter = {
+        search: '',
+        status: 'TODOS',
+        page: 0,
+        size: 10,
+    };
 
-    /**
-     * Constructor
-     */
+    loading = false;
+
+    // Formulario modal básico
+    formData: Partial<TipoEvaluacion> = {
+        nombre: '',
+        descripcion: '',
+        id_status: 1,
+    };
+    editingId: number | null = null;
+    showFormDrawer = false;
+
+    private _unsubscribeAll = new Subject<void>();
+
+    @ViewChild(MatPaginator) paginator!: MatPaginator;
+    @ViewChild(MatSort) sort!: MatSort;
+
     constructor(
+        private _notesService: NotesService,
         private _changeDetectorRef: ChangeDetectorRef,
-        private _fuseMediaWatcherService: FuseMediaWatcherService,
-        private _matDialog: MatDialog,
-        private _notesService: NotesService
+        private _dialog: MatDialog
     ) {}
 
-    // -----------------------------------------------------------------------------------------------------
-    // @ Accessors
-    // -----------------------------------------------------------------------------------------------------
+    // =========================================================
+    // Ciclo de vida
+    // =========================================================
+    ngOnInit(): void {
+        // Suscribirse al loading
+        this._notesService.loading$
+            .pipe(takeUntil(this._unsubscribeAll))
+            .subscribe((loading) => {
+                this.loading = loading;
+                this._changeDetectorRef.markForCheck();
+            });
 
-    /**
-     * Get the filter status
-     */
-    get filterStatus(): string {
-        return this.filter$.value;
+        // Suscribirse a cambios en la colección
+        this._notesService.tipos$
+            .pipe(takeUntil(this._unsubscribeAll))
+            .subscribe((tipos) => {
+                this.dataSource.data = tipos;
+                if (this.paginator) {
+                    this.dataSource.paginator = this.paginator;
+                }
+                if (this.sort) {
+                    this.dataSource.sort = this.sort;
+                }
+                this._changeDetectorRef.markForCheck();
+            });
+
+        // Carga inicial
+        this.loadData();
     }
 
-    // -----------------------------------------------------------------------------------------------------
-    // @ Lifecycle hooks
-    // -----------------------------------------------------------------------------------------------------
+    ngOnDestroy(): void {
+        this._unsubscribeAll.next();
+        this._unsubscribeAll.complete();
+    }
 
-    /**
-     * On init
-     */
-    ngOnInit(): void {
-        // Request the data from the server
-        this._notesService.getLabels().subscribe();
-        this._notesService.getNotes().subscribe();
-
-        // Get labels
-        this.labels$ = this._notesService.labels$;
-
-        // Get notes
-        this.notes$ = combineLatest([
-            this._notesService.notes$,
-            this.filter$,
-            this.searchQuery$,
-        ]).pipe(
-            distinctUntilChanged(),
-            map(([notes, filter, searchQuery]) => {
-                if (!notes || !notes.length) {
-                    return;
-                }
-
-                // Store the filtered notes
-                let filteredNotes = notes;
-
-                // Filter by query
-                if (searchQuery) {
-                    searchQuery = searchQuery.trim().toLowerCase();
-                    filteredNotes = filteredNotes.filter(
-                        (note) =>
-                            note.title.toLowerCase().includes(searchQuery) ||
-                            note.content.toLowerCase().includes(searchQuery)
-                    );
-                }
-
-                // Show all
-                if (filter === 'notes') {
-                    // Do nothing
-                }
-
-                // Show archive
-                const isArchive = filter === 'archived';
-                filteredNotes = filteredNotes.filter(
-                    (note) => note.archived === isArchive
-                );
-
-                // Filter by label
-                if (filter.startsWith('label:')) {
-                    const labelId = filter.split(':')[1];
-                    filteredNotes = filteredNotes.filter(
-                        (note) =>
-                            !!note.labels.find((item) => item.id === labelId)
-                    );
-                }
-
-                return filteredNotes;
-            })
-        );
-
-        // Subscribe to media changes
-        this._fuseMediaWatcherService.onMediaChange$
+    // =========================================================
+    // Carga de datos
+    // =========================================================
+    loadData(): void {
+        this._notesService
+            .getTiposEvaluacion(this.filtro)
             .pipe(takeUntil(this._unsubscribeAll))
-            .subscribe(({ matchingAliases }) => {
-                // Set the drawerMode and drawerOpened if the given breakpoint is active
-                if (matchingAliases.includes('lg')) {
-                    this.drawerMode = 'side';
-                    this.drawerOpened = true;
-                } else {
-                    this.drawerMode = 'over';
-                    this.drawerOpened = false;
-                }
-
-                // Set the masonry columns
-                //
-                // This if block structured in a way so that only the
-                // biggest matching alias will be used to set the column
-                // count.
-                if (matchingAliases.includes('xl')) {
-                    this.masonryColumns = 5;
-                } else if (matchingAliases.includes('lg')) {
-                    this.masonryColumns = 4;
-                } else if (matchingAliases.includes('md')) {
-                    this.masonryColumns = 3;
-                } else if (matchingAliases.includes('sm')) {
-                    this.masonryColumns = 2;
-                } else {
-                    this.masonryColumns = 1;
-                }
-
-                // Mark for check
+            .subscribe((resp: PagedResponse<TipoEvaluacion>) => {
+                this.totalRegistros = resp.total;
+                this.dataSource.data = resp.items;
                 this._changeDetectorRef.markForCheck();
             });
     }
 
-    /**
-     * On destroy
-     */
-    ngOnDestroy(): void {
-        // Unsubscribe from all subscriptions
-        this._unsubscribeAll.next(null);
-        this._unsubscribeAll.complete();
+    // =========================================================
+    // Filtros, búsqueda y paginación
+    // =========================================================
+    onSearchChange(term: string): void {
+        this.filtro.search = term;
+        this.filtro.page = 0;
+        if (this.paginator) {
+            this.paginator.firstPage();
+        }
+        this.loadData();
     }
 
-    // -----------------------------------------------------------------------------------------------------
-    // @ Public methods
-    // -----------------------------------------------------------------------------------------------------
-
-    /**
-     * Add a new note
-     */
-    addNewNote(): void {
-        this._matDialog.open(NotesDetailsComponent, {
-            autoFocus: false,
-            data: {
-                note: {},
-            },
-        });
+    onStatusChange(status: 'TODOS' | 'ACTIVO' | 'INACTIVO'): void {
+        this.filtro.status = status;
+        this.filtro.page = 0;
+        if (this.paginator) {
+            this.paginator.firstPage();
+        }
+        this.loadData();
     }
 
-    /**
-     * Open the edit labels dialog
-     */
-    openEditLabelsDialog(): void {
-        this._matDialog.open(NotesLabelsComponent, { autoFocus: false });
+    onPageChange(event: any): void {
+        this.filtro.page = event.pageIndex;
+        this.filtro.size = event.pageSize;
+        this.loadData();
     }
 
-    /**
-     * Open the note dialog
-     */
-    openNoteDialog(note: Note): void {
-        this._matDialog.open(NotesDetailsComponent, {
-            autoFocus: false,
-            data: {
-                note: cloneDeep(note),
-            },
-        });
+    // =========================================================
+    // Helpers UI
+    // =========================================================
+    getEstadoChip(tipo: TipoEvaluacion): {
+        label: string;
+        colorClass: string;
+    } {
+        const activo = tipo.id_status === 1;
+        return {
+            label: activo ? 'ACTIVO' : 'INACTIVO',
+            colorClass: activo
+                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300'
+                : 'bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300',
+        };
     }
 
-    /**
-     * Filter by archived
-     */
-    filterByArchived(): void {
-        this.filter$.next('archived');
+    // =========================================================
+    // Formulario lateral (crear / editar)
+    // =========================================================
+    abrirCrear(): void {
+        this.editingId = null;
+        this.formData = {
+            nombre: '',
+            descripcion: '',
+            id_status: 1,
+        };
+        this.showFormDrawer = true;
     }
 
-    /**
-     * Filter by label
-     *
-     * @param labelId
-     */
-    filterByLabel(labelId: string): void {
-        const filterValue = `label:${labelId}`;
-        this.filter$.next(filterValue);
+    abrirEditar(tipo: TipoEvaluacion): void {
+        this.editingId = tipo.id_tipoevaluacion;
+        this.formData = {
+            nombre: tipo.nombre,
+            descripcion: tipo.descripcion,
+            id_status: tipo.id_status,
+        };
+        this.showFormDrawer = true;
     }
 
-    /**
-     * Filter by query
-     *
-     * @param query
-     */
-    filterByQuery(query: string): void {
-        this.searchQuery$.next(query);
+    cerrarDrawer(): void {
+        this.showFormDrawer = false;
     }
 
-    /**
-     * Reset filter
-     */
-    resetFilter(): void {
-        this.filter$.next('notes');
+    guardar(): void {
+        const payload: Partial<TipoEvaluacion> = {
+            nombre: this.formData.nombre?.trim(),
+            descripcion: this.formData.descripcion?.trim(),
+            id_status: this.formData.id_status ?? 1,
+        };
+
+        if (!payload.nombre) {
+            return;
+        }
+
+        if (this.editingId == null) {
+            // Crear
+            this._notesService
+                .createTipoEvaluacion(payload)
+                .pipe(takeUntil(this._unsubscribeAll))
+                .subscribe(() => {
+                    this.loadData();
+                    this.cerrarDrawer();
+                });
+        } else {
+            // Actualizar
+            this._notesService
+                .updateTipoEvaluacion(this.editingId, payload)
+                .pipe(takeUntil(this._unsubscribeAll))
+                .subscribe(() => {
+                    this.loadData();
+                    this.cerrarDrawer();
+                });
+        }
     }
 
-    /**
-     * Track by function for ngFor loops
-     *
-     * @param index
-     * @param item
-     */
-    trackByFn(index: number, item: any): any {
-        return item.id || index;
+    eliminar(tipo: TipoEvaluacion): void {
+        // En un escenario real usarías MatDialog de confirmación.
+        if (
+            !confirm(
+                `¿Seguro que deseas eliminar el tipo de evaluación "${tipo.nombre}"?`
+            )
+        ) {
+            return;
+        }
+
+        this._notesService
+            .deleteTipoEvaluacion(tipo.id_tipoevaluacion)
+            .pipe(takeUntil(this._unsubscribeAll))
+            .subscribe(() => {
+                this.loadData();
+            });
+    }
+
+    trackById(index: number, item: TipoEvaluacion): number {
+        return item.id_tipoevaluacion ?? index;
     }
 }

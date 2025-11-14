@@ -1,247 +1,189 @@
-import { HttpClient } from '@angular/common/http';
+/* eslint-disable */
 import { Injectable } from '@angular/core';
-import { Label, Note } from 'app/modules/admin/apps/notes/notes.types';
-import { cloneDeep } from 'lodash-es';
-import {
-    BehaviorSubject,
-    Observable,
-    map,
-    of,
-    switchMap,
-    take,
-    tap,
-    throwError,
-} from 'rxjs';
+import { HttpClient } from '@angular/common/http';
+import { BehaviorSubject, Observable, of } from 'rxjs';
+import { map, tap } from 'rxjs/operators';
+import { PagedResponse, TipoEvaluacion, TipoEvaluacionFilter } from './notes.types';
 
-@Injectable({ providedIn: 'root' })
+@Injectable({
+    providedIn: 'root',
+})
 export class NotesService {
-    // Private
-    private _labels: BehaviorSubject<Label[] | null> = new BehaviorSubject(
-        null
-    );
-    private _note: BehaviorSubject<Note | null> = new BehaviorSubject(null);
-    private _notes: BehaviorSubject<Note[] | null> = new BehaviorSubject(null);
-
     /**
-     * Constructor
+     *apuntar al DataSnap de Delphi.
+     * Ejemplo:
+     * private _baseUrl = 'http://localhost:8080/datasnap/rest/tipoevaluacion';
      */
+    private _baseUrl = 'http://localhost:8080/datasnap/rest/tipoevaluacion-mock';
+
+    // Estado en memoria
+    private _tipos = new BehaviorSubject<TipoEvaluacion[]>([]);
+    private _loading = new BehaviorSubject<boolean>(false);
+
+    // Observables públicos
+    tipos$ = this._tipos.asObservable();
+    loading$ = this._loading.asObservable();
+
+    // Mock local (mientras no tengas DataSnap listo)
+    private _mockTipos: TipoEvaluacion[] = [
+        {
+            id_tipoevaluacion: 1,
+            nombre: 'Evaluación 360°',
+            descripcion: 'Evaluación integral por jefes, pares y colaboradores.',
+            id_status: 1,
+            status_nombre: 'ACTIVO',
+            created_at: '2025-01-10 09:00:00',
+            updated_at: '2025-01-10 09:00:00',
+        },
+        {
+            id_tipoevaluacion: 2,
+            nombre: 'Clima laboral',
+            descripcion: 'Encuesta de percepción general del ambiente de trabajo.',
+            id_status: 1,
+            status_nombre: 'ACTIVO',
+            created_at: '2025-02-03 14:22:11',
+            updated_at: '2025-02-03 14:22:11',
+        },
+        {
+            id_tipoevaluacion: 3,
+            nombre: 'Desempeño anual',
+            descripcion: 'Valoración formal anual de resultados vs. metas.',
+            id_status: 0,
+            status_nombre: 'INACTIVO',
+            created_at: '2024-12-01 08:00:00',
+            updated_at: '2025-01-15 17:35:00',
+        },
+    ];
+
     constructor(private _httpClient: HttpClient) {}
 
-    // -----------------------------------------------------------------------------------------------------
-    // @ Accessors
-    // -----------------------------------------------------------------------------------------------------
+    // =========================================================
+    // LISTAR / FILTRAR
+    // =========================================================
+    getTiposEvaluacion(
+        filter: TipoEvaluacionFilter
+    ): Observable<PagedResponse<TipoEvaluacion>> {
+        this._loading.next(true);
 
-    /**
-     * Getter for labels
-     */
-    get labels$(): Observable<Label[]> {
-        return this._labels.asObservable();
-    }
+        // 👉 Cuando tengas DataSnap:
+        // return this._httpClient
+        //   .post<PagedResponse<TipoEvaluacion>>(`${this._baseUrl}/list`, filter)
+        //   .pipe(
+        //       tap(resp => {
+        //           this._tipos.next(resp.items);
+        //           this._loading.next(false);
+        //       })
+        //   );
 
-    /**
-     * Getter for notes
-     */
-    get notes$(): Observable<Note[]> {
-        return this._notes.asObservable();
-    }
+        // --- MOCK LOCAL ---
+        const search = (filter.search || '').toLowerCase();
+        const status = filter.status || 'TODOS';
 
-    /**
-     * Getter for note
-     */
-    get note$(): Observable<Note> {
-        return this._note.asObservable();
-    }
+        let items = [...this._mockTipos];
 
-    // -----------------------------------------------------------------------------------------------------
-    // @ Public methods
-    // -----------------------------------------------------------------------------------------------------
-
-    /**
-     * Get labels
-     */
-    getLabels(): Observable<Label[]> {
-        return this._httpClient.get<Label[]>('api/apps/notes/labels').pipe(
-            tap((response: Label[]) => {
-                this._labels.next(response);
-            })
-        );
-    }
-
-    /**
-     * Add label
-     *
-     * @param title
-     */
-    addLabel(title: string): Observable<Label[]> {
-        return this._httpClient
-            .post<Label[]>('api/apps/notes/labels', { title })
-            .pipe(
-                tap((labels) => {
-                    // Update the labels
-                    this._labels.next(labels);
-                })
+        if (search) {
+            items = items.filter((t) =>
+                (t.nombre + ' ' + (t.descripcion || '')).toLowerCase().includes(search)
             );
-    }
-
-    /**
-     * Update label
-     *
-     * @param label
-     */
-    updateLabel(label: Label): Observable<Label[]> {
-        return this._httpClient
-            .patch<Label[]>('api/apps/notes/labels', { label })
-            .pipe(
-                tap((labels) => {
-                    // Update the notes
-                    this.getNotes().subscribe();
-
-                    // Update the labels
-                    this._labels.next(labels);
-                })
-            );
-    }
-
-    /**
-     * Delete a label
-     *
-     * @param id
-     */
-    deleteLabel(id: string): Observable<Label[]> {
-        return this._httpClient
-            .delete<Label[]>('api/apps/notes/labels', { params: { id } })
-            .pipe(
-                tap((labels) => {
-                    // Update the notes
-                    this.getNotes().subscribe();
-
-                    // Update the labels
-                    this._labels.next(labels);
-                })
-            );
-    }
-
-    /**
-     * Get notes
-     */
-    getNotes(): Observable<Note[]> {
-        return this._httpClient.get<Note[]>('api/apps/notes/all').pipe(
-            tap((response: Note[]) => {
-                this._notes.next(response);
-            })
-        );
-    }
-
-    /**
-     * Get note by id
-     */
-    getNoteById(id: string): Observable<Note> {
-        return this._notes.pipe(
-            take(1),
-            map((notes) => {
-                // Find within the folders and files
-                const note = notes.find((value) => value.id === id) || null;
-
-                // Update the note
-                this._note.next(note);
-
-                // Return the note
-                return note;
-            }),
-            switchMap((note) => {
-                if (!note) {
-                    return throwError(
-                        'Could not found the note with id of ' + id + '!'
-                    );
-                }
-
-                return of(note);
-            })
-        );
-    }
-
-    /**
-     * Add task to the given note
-     *
-     * @param note
-     * @param task
-     */
-    addTask(note: Note, task: string): Observable<Note> {
-        return this._httpClient
-            .post<Note>('api/apps/notes/tasks', {
-                note,
-                task,
-            })
-            .pipe(
-                switchMap(() =>
-                    this.getNotes().pipe(
-                        switchMap(() => this.getNoteById(note.id))
-                    )
-                )
-            );
-    }
-
-    /**
-     * Create note
-     *
-     * @param note
-     */
-    createNote(note: Note): Observable<Note> {
-        return this._httpClient
-            .post<Note>('api/apps/notes', { note })
-            .pipe(
-                switchMap((response) =>
-                    this.getNotes().pipe(
-                        switchMap(() =>
-                            this.getNoteById(response.id).pipe(
-                                map(() => response)
-                            )
-                        )
-                    )
-                )
-            );
-    }
-
-    /**
-     * Update the note
-     *
-     * @param note
-     */
-    updateNote(note: Note): Observable<Note> {
-        // Clone the note to prevent accidental reference based updates
-        const updatedNote = cloneDeep(note) as any;
-
-        // Before sending the note to the server, handle the labels
-        if (updatedNote.labels.length) {
-            updatedNote.labels = updatedNote.labels.map((label) => label.id);
         }
 
-        return this._httpClient
-            .patch<Note>('api/apps/notes', { updatedNote })
-            .pipe(
-                tap((response) => {
-                    // Update the notes
-                    this.getNotes().subscribe();
-                })
-            );
+        if (status !== 'TODOS') {
+            const flag = status === 'ACTIVO' ? 1 : 0;
+            items = items.filter((t) => t.id_status === flag);
+        }
+
+        const total = items.length;
+        const start = filter.page * filter.size;
+        const end = start + filter.size;
+        const pageItems = items.slice(start, end);
+
+        const response: PagedResponse<TipoEvaluacion> = {
+            items: pageItems,
+            total,
+        };
+
+        this._tipos.next(pageItems);
+        this._loading.next(false);
+
+        return of(response);
     }
 
-    /**
-     * Delete the note
-     *
-     * @param note
-     */
-    deleteNote(note: Note): Observable<boolean> {
-        return this._httpClient
-            .delete<boolean>('api/apps/notes', { params: { id: note.id } })
-            .pipe(
-                map((isDeleted: boolean) => {
-                    // Update the notes
-                    this.getNotes().subscribe();
+    // =========================================================
+    // CRUD (por ahora solo mock; luego apuntas a DataSnap)
+    // =========================================================
+    createTipoEvaluacion(
+        data: Partial<TipoEvaluacion>
+    ): Observable<TipoEvaluacion> {
+        const nuevo: TipoEvaluacion = {
+            id_tipoevaluacion:
+                Math.max(...this._mockTipos.map((t) => t.id_tipoevaluacion)) + 1,
+            nombre: data.nombre?.trim() || 'Nuevo tipo',
+            descripcion: data.descripcion || '',
+            id_status: data.id_status ?? 1,
+            status_nombre: data.id_status === 0 ? 'INACTIVO' : 'ACTIVO',
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+        };
 
-                    // Return the deleted status
-                    return isDeleted;
-                })
-            );
+        this._mockTipos.unshift(nuevo);
+        this._tipos.next([...this._mockTipos]);
+
+        // Aquí iría tu POST DataSnap
+        // return this._httpClient.post<TipoEvaluacion>(`${this._baseUrl}/create`, data);
+
+        return of(nuevo);
+    }
+
+    updateTipoEvaluacion(
+        id: number,
+        data: Partial<TipoEvaluacion>
+    ): Observable<TipoEvaluacion> {
+        const index = this._mockTipos.findIndex(
+            (t) => t.id_tipoevaluacion === id
+        );
+        if (index === -1) {
+            throw new Error('TipoEvaluacion no encontrado');
+        }
+
+        const current = this._mockTipos[index];
+        const updated: TipoEvaluacion = {
+            ...current,
+            ...data,
+            status_nombre:
+                data.id_status === 0
+                    ? 'INACTIVO'
+                    : data.id_status === 1
+                    ? 'ACTIVO'
+                    : current.status_nombre,
+            updated_at: new Date().toISOString(),
+        };
+
+        this._mockTipos[index] = updated;
+        this._tipos.next([...this._mockTipos]);
+
+        // PUT/PATCH real:
+        // return this._httpClient.put<TipoEvaluacion>(`${this._baseUrl}/${id}`, data);
+
+        return of(updated);
+    }
+
+    deleteTipoEvaluacion(id: number): Observable<boolean> {
+        this._mockTipos = this._mockTipos.filter(
+            (t) => t.id_tipoevaluacion !== id
+        );
+        this._tipos.next([...this._mockTipos]);
+
+        // DELETE real:
+        // return this._httpClient.delete(`${this._baseUrl}/${id}`).pipe(map(() => true));
+
+        return of(true);
+    }
+
+    // Helper para obtener uno
+    getTipoEvaluacionById(id: number): Observable<TipoEvaluacion | undefined> {
+        const found = this._mockTipos.find(
+            (t) => t.id_tipoevaluacion === id
+        );
+        return of(found);
     }
 }

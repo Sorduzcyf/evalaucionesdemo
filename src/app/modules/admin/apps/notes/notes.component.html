@@ -1,1 +1,25 @@
-<router-outlet></router-outlet>
+<div class="flex flex-col h-full">
+    <!-- Encabezado principal -->
+    <div
+        class="flex flex-col gap-2 border-b bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 px-8 py-6 text-slate-50"
+    >
+        <div class="flex items-center gap-3">
+            <mat-icon svgIcon="heroicons_outline:adjustments-horizontal"></mat-icon>
+            <div class="flex flex-col">
+                <h1 class="text-xl font-semibold leading-tight">
+                    Tipos de evaluación
+                </h1>
+                <p class="text-sm text-slate-200/80">
+                    Define y administra los tipos de evaluación que usarás en tus
+                    procesos 360°, clima laboral y desempeño.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contenido interno (lista / detalle) -->
+    <div class="flex-1 overflow-hidden">
+        <router-outlet></router-outlet>
+    </div>
+</div>
+

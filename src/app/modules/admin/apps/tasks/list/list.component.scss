@@ -1,0 +1,11 @@
+:host {
+  display: block;
+}
+
+table {
+  &.mat-table {
+    tr.mat-row:hover {
+      background: rgba(148, 163, 184, 0.08);
+    }
+  }
+}

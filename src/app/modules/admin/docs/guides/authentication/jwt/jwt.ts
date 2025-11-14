@@ -12,7 +12,7 @@ export class JwtComponent {
     /**
      * Constructor
      */
-    constructor(private _guidesComponent: GuidesComponent) {}
+    constructor(private _guidesComponent : GuidesComponent) {}
 
     // -----------------------------------------------------------------------------------------------------
     // @ Public methods

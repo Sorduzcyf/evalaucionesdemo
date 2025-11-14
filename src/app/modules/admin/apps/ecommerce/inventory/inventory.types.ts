@@ -1,54 +1,65 @@
-export interface InventoryProduct {
-    id: string;
-    category?: string;
-    name: string;
-    description?: string;
-    tags?: string[];
-    sku?: string | null;
-    barcode?: string | null;
-    brand?: string | null;
-    vendor: string | null;
-    stock: number;
-    reserved: number;
-    cost: number;
-    basePrice: number;
-    taxPercent: number;
-    price: number;
-    weight: number;
-    thumbnail: string;
-    images: string[];
-    active: boolean;
-}
+/* eslint-disable */
 
-export interface InventoryPagination {
-    length: number;
-    size: number;
-    page: number;
-    lastPage: number;
-    startIndex: number;
-    endIndex: number;
-}
-
-export interface InventoryCategory {
-    id: string;
-    parentId: string;
-    name: string;
-    slug: string;
-}
-
+/**
+ * ENTIDAD → equivalente a empresa/cliente
+ */
 export interface InventoryBrand {
-    id: string;
-    name: string;
-    slug: string;
+    id: number;
+    nombre: string;
+    descripcion?: string;
+    activo: boolean;
 }
 
+/**
+ * CATEGORÍA/DIMENSIÓN → eje de competencia
+ */
+export interface InventoryCategory {
+    id: number;
+    nombre: string;
+    descripcion?: string;
+    activo: boolean;
+}
+
+/**
+ * TAG → etiqueta visual (Obligatoria, Directivo, etc.)
+ */
 export interface InventoryTag {
-    id?: string;
-    title?: string;
+    id: number;
+    nombre: string;
+    color: string; // tailwind / hex / nombre
 }
 
+/**
+ * VENDOR → área responsable (Talento Humano, Dirección, etc.)
+ */
 export interface InventoryVendor {
-    id: string;
-    name: string;
-    slug: string;
+    id: number;
+    nombre: string;
+    contacto?: string;
+    correo?: string;
+}
+
+/**
+ * PRODUCT → aquí lo usamos como "COMPETENCIA"
+ */
+export interface InventoryProduct {
+    id: number;
+    codigo: string;
+    nombre: string;
+    descripcion: string;
+
+    // Relaciones
+    idBrand: number;      // Entidad
+    idCategory: number;   // Dimensión / categoría
+    idVendor: number;     // Área responsable
+
+    // Metadatos de competencia
+    nivel?: string;       // Estratégico / Táctico / Operativo
+    peso?: number;        // Peso porcentual
+    estado: 'ACTIVO' | 'INACTIVO';
+
+    tags: number[];       // Ids de InventoryTag
+
+    fechaCreacion?: string;
+    fechaActualizacion?: string;
 }

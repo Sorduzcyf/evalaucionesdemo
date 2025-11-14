@@ -1,14 +1,18 @@
+/* eslint-disable */
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
-import { ActivitiesComponent } from 'app/modules/admin/pages/activities/activities.component';
-import { ActivitiesService } from 'app/modules/admin/pages/activities/activities.service';
+import { ActivitiesComponent } from './activities.component';
+import { ActivitiesService } from './activities.service';
 
 export default [
     {
         path: '',
         component: ActivitiesComponent,
         resolve: {
-            activities: () => inject(ActivitiesService).getActivities(),
+            roles: () => inject(ActivitiesService).getRoles(),
+            permisos: () => inject(ActivitiesService).getPermisos(),
+            rolesPermisos: () => inject(ActivitiesService).getRolesPermisos(),
         },
     },
 ] as Routes;
+

@@ -1,171 +1,702 @@
-<div class="relative flex min-w-0 flex-auto flex-col overflow-hidden">
-    <!-- Main -->
-    <div class="flex flex-auto flex-col px-6 py-10 sm:px-16 sm:pb-20 sm:pt-18">
-        <!-- Activity feed -->
-        <div class="w-full max-w-3xl">
-            <!-- Title -->
-            <div class="text-4xl font-extrabold leading-none tracking-tight">
-                All Activities
+<div class="flex w-full flex-auto flex-col">
+    <div class="mx-auto flex w-full max-w-screen-xl flex-col p-6 md:p-8">
+        <!-- Encabezado -->
+        <div class="flex w-full items-center justify-between">
+            <div>
+                <div class="text-3xl font-semibold leading-8 tracking-tight">
+                    Roles y permisos
+                </div>
+                <div class="text-secondary font-medium tracking-tight">
+                    Parametrización de seguridad del sistema de evaluaciones
+                    360°
+                </div>
             </div>
-            <div class="text-secondary mt-1.5 text-lg">
-                Application wide activities are listed here as individual items,
-                starting with the most recent.
+
+            <div class="ml-6 flex items-center space-x-2">
+                <button mat-stroked-button>
+                    <mat-icon
+                        class="icon-size-5"
+                        svgIcon="heroicons_outline:shield-check"
+                    ></mat-icon>
+                    <span class="ml-2">Política de seguridad</span>
+                </button>
+
+                <button mat-flat-button color="primary">
+                    <mat-icon
+                        class="icon-size-5"
+                        svgIcon="heroicons_outline:cloud-arrow-up"
+                    ></mat-icon>
+                    <span class="ml-2">Exportar configuración</span>
+                </button>
             </div>
-
-            @if (activities$ | async; as activities) {
-                @if (activities.length) {
-                    <div class="mt-8">
-                        <ol>
-                            <!-- Activities -->
-                            @for (
-                                activity of activities;
-                                track trackByFn(i, activity);
-                                let i = $index;
-                                let first = $first;
-                                let last = $last
-                            ) {
-                                <!-- Date separator -->
-                                @if (
-                                    first ||
-                                    !isSameDay(
-                                        activity.date,
-                                        activities[i - 1].date
-                                    )
-                                ) {
-                                    <li class="relative flex py-7">
-                                        <div
-                                            class="relative rounded-full bg-primary px-8 py-2 text-md font-medium leading-5 text-on-primary"
-                                        >
-                                            {{
-                                                getRelativeFormat(activity.date)
-                                                    | titlecase
-                                            }}
-                                        </div>
-                                    </li>
-                                }
-
-                                <!-- Activity -->
-                                <li class="relative flex py-7">
-                                    <!-- Line -->
-                                    @if (
-                                        !last &&
-                                        isSameDay(
-                                            activity.date,
-                                            activities[i + 1].date
-                                        )
-                                    ) {
-                                        <div
-                                            class="absolute left-5 top-7 -ml-px h-full w-0.5 bg-gray-300 dark:bg-gray-600"
-                                        ></div>
-                                    }
-
-                                    <div class="relative flex flex-auto">
-                                        <!-- Icon -->
-                                        @if (activity.icon && !activity.image) {
-                                            <div
-                                                class="mr-4 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-400"
-                                            >
-                                                <mat-icon
-                                                    class="text-white icon-size-5"
-                                                    [svgIcon]="activity.icon"
-                                                >
-                                                </mat-icon>
-                                            </div>
-                                        }
-
-                                        <!-- Image -->
-                                        @if (activity.image) {
-                                            <img
-                                                class="mr-4 h-10 w-10 shrink-0 overflow-hidden rounded-full object-cover object-center"
-                                                [src]="activity.image"
-                                                [alt]="'Activity image'"
-                                            />
-                                        }
-
-                                        <!-- Content -->
-                                        <div
-                                            class="flex flex-auto flex-col items-start"
-                                        >
-                                            <!-- Description -->
-                                            @if (activity.description) {
-                                                <div
-                                                    [innerHTML]="
-                                                        activity.description
-                                                    "
-                                                ></div>
-                                            }
-                                            <div
-                                                class="mt-2 flex flex-col text-md leading-5 sm:mt-1 sm:flex-row sm:items-center sm:space-x-2"
-                                            >
-                                                <!-- Date -->
-                                                <div class="text-secondary">
-                                                    {{
-                                                        activity.date
-                                                            | date
-                                                                : 'MMM dd, h:mm a'
-                                                    }}
-                                                </div>
-                                                <!-- Linked content -->
-                                                @if (activity.linkedContent) {
-                                                    <div
-                                                        class="hidden sm:block"
-                                                    >
-                                                        &bull;
-                                                    </div>
-                                                    <!-- Internal link -->
-                                                    @if (activity.useRouter) {
-                                                        <a
-                                                            class="cursor-pointer text-primary"
-                                                            [routerLink]="
-                                                                activity.link
-                                                            "
-                                                        >
-                                                            {{
-                                                                activity.linkedContent
-                                                            }}
-                                                        </a>
-                                                    }
-                                                    <!-- External link -->
-                                                    @if (!activity.useRouter) {
-                                                        <a
-                                                            class="cursor-pointer text-primary"
-                                                            [href]="
-                                                                activity.link
-                                                            "
-                                                            target="_blank"
-                                                        >
-                                                            {{
-                                                                activity.linkedContent
-                                                            }}
-                                                        </a>
-                                                    }
-                                                }
-                                            </div>
-                                            <!-- Extra content -->
-                                            @if (activity.extraContent) {
-                                                <div
-                                                    class="mt-4 rounded-lg bg-gray-200 px-5 py-4 dark:bg-gray-800"
-                                                    [innerHTML]="
-                                                        activity.extraContent
-                                                    "
-                                                ></div>
-                                            }
-                                        </div>
-                                    </div>
-                                </li>
-                            }
-                        </ol>
-                    </div>
-                } @else {
-                    There are is activity at the moment...
-                }
-            } @else {
-                Loading...
-            }
-
-            <!-- Loading template -->
-
-            <!-- No Activity template -->
         </div>
+
+        <!-- Resumen de métricas -->
+        <div
+            class="mt-8 grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        >
+            <div
+                class="bg-card flex flex-col rounded-2xl p-5 shadow-sm ring-1 ring-border"
+            >
+                <div class="flex items-center justify-between">
+                    <div class="text-sm font-medium text-secondary">
+                        Total de roles
+                    </div>
+                    <mat-icon
+                        class="icon-size-5 text-primary"
+                        svgIcon="heroicons_outline:user-group"
+                    ></mat-icon>
+                </div>
+                <div class="mt-3 text-3xl font-semibold leading-tight">
+                    {{ metrics.totalRoles }}
+                </div>
+                <div class="mt-1 text-xs text-secondary">
+                    {{ metrics.rolesActivos }} activos
+                </div>
+            </div>
+
+            <div
+                class="bg-card flex flex-col rounded-2xl p-5 shadow-sm ring-1 ring-border"
+            >
+                <div class="flex items-center justify-between">
+                    <div class="text-sm font-medium text-secondary">
+                        Total de permisos
+                    </div>
+                    <mat-icon
+                        class="icon-size-5 text-primary"
+                        svgIcon="heroicons_outline:lock-open"
+                    ></mat-icon>
+                </div>
+                <div class="mt-3 text-3xl font-semibold leading-tight">
+                    {{ metrics.totalPermisos }}
+                </div>
+                <div class="mt-1 text-xs text-secondary">
+                    {{ metrics.permisosActivos }} activos
+                </div>
+            </div>
+
+            <div
+                class="bg-card flex flex-col rounded-2xl p-5 shadow-sm ring-1 ring-border"
+            >
+                <div class="flex items-center justify-between">
+                    <div class="text-sm font-medium text-secondary">
+                        Roles de negocio recomendados
+                    </div>
+                    <mat-icon
+                        class="icon-size-5 text-primary"
+                        svgIcon="heroicons_outline:sparkles"
+                    ></mat-icon>
+                </div>
+                <div class="mt-3 flex flex-wrap gap-2">
+                    <mat-chip-row color="primary" selected>
+                        Administrador
+                    </mat-chip-row>
+                    <mat-chip-row> Talento Humano </mat-chip-row>
+                    <mat-chip-row> Jefe Inmediato </mat-chip-row>
+                    <mat-chip-row> Evaluado </mat-chip-row>
+                </div>
+            </div>
+
+            <div
+                class="bg-card flex flex-col rounded-2xl p-5 shadow-sm ring-1 ring-border"
+            >
+                <div class="flex items-center justify-between">
+                    <div class="text-sm font-medium text-secondary">
+                        Buenas prácticas
+                    </div>
+                    <mat-icon
+                        class="icon-size-5 text-primary"
+                        svgIcon="heroicons_outline:information-circle"
+                    ></mat-icon>
+                </div>
+                <ul class="mt-3 space-y-1 text-xs text-secondary">
+                    <li>• Separa usuarios de configuración y de evaluación.</li>
+                    <li>• Evita asignar todos los permisos a todos los roles.</li>
+                    <li>• Documenta qué puede hacer cada rol.</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Tabs principales -->
+        <mat-tab-group
+            class="mt-10 rounded-2xl bg-transparent"
+            [(selectedIndex)]="selectedTabIndex"
+        >
+            <!-- TAB ROLES -->
+            <mat-tab label="Roles">
+                <div
+                    class="mt-6 flex flex-col gap-4 rounded-2xl bg-card p-6 shadow"
+                >
+                    <!-- Barra de acciones -->
+                    <div
+                        class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                        <div class="flex flex-col">
+                            <div class="text-lg font-semibold leading-6">
+                                Gestión de roles
+                            </div>
+                            <div class="text-xs text-secondary">
+                                Define qué tipos de usuario existen en tu
+                                organización.
+                            </div>
+                        </div>
+
+                        <div
+                            class="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:justify-end"
+                        >
+                            <!-- Buscador -->
+                            <mat-form-field
+                                class="sm:w-64"
+                                appearance="outline"
+                            >
+                                <mat-label>Buscar rol</mat-label>
+                                <input
+                                    matInput
+                                    type="search"
+                                    (input)="
+                                        onRolesSearchChange($any($event.target).value)
+                                    "
+                                    placeholder="Administrador, Jefe, Evaluado..."
+                                />
+                                <button
+                                    mat-icon-button
+                                    matSuffix
+                                    aria-label="Borrar búsqueda"
+                                >
+                                    <mat-icon
+                                        svgIcon="heroicons_outline:magnifying-glass"
+                                    ></mat-icon>
+                                </button>
+                            </mat-form-field>
+
+                            <button
+                                mat-flat-button
+                                color="primary"
+                                (click)="crearRol()"
+                            >
+                                <mat-icon
+                                    class="icon-size-5"
+                                    svgIcon="heroicons_outline:plus"
+                                ></mat-icon>
+                                <span class="ml-2">Nuevo rol</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tabla de roles -->
+                    <div class="mt-4 overflow-hidden rounded-2xl border">
+                        <table
+                            mat-table
+                            [dataSource]="rolesDataSource"
+                            matSort
+                            #rolesSort="matSort"
+                            class="w-full bg-card"
+                        >
+                            <!-- Nombre de rol -->
+                            <ng-container matColumnDef="nombre_rol">
+                                <th
+                                    mat-header-cell
+                                    *matHeaderCellDef
+                                    mat-sort-header
+                                >
+                                    Nombre del rol
+                                </th>
+                                <td
+                                    mat-cell
+                                    *matCellDef="let rol"
+                                    class="font-medium"
+                                >
+                                    {{ rol.nombre_rol }}
+                                </td>
+                            </ng-container>
+
+                            <!-- Descripción -->
+                            <ng-container matColumnDef="descripcion">
+                                <th
+                                    mat-header-cell
+                                    *matHeaderCellDef
+                                    class="w-2/5"
+                                >
+                                    Descripción
+                                </th>
+                                <td
+                                    mat-cell
+                                    *matCellDef="let rol"
+                                    class="text-sm text-secondary"
+                                >
+                                    {{
+                                        rol.descripcion ||
+                                            'Sin descripción asignada'
+                                    }}
+                                </td>
+                            </ng-container>
+
+                            <!-- Estado -->
+                            <ng-container matColumnDef="estado">
+                                <th
+                                    mat-header-cell
+                                    *matHeaderCellDef
+                                    class="w-24 text-center"
+                                >
+                                    Estado
+                                </th>
+                                <td
+                                    mat-cell
+                                    *matCellDef="let rol"
+                                    class="text-center"
+                                >
+                                    <span
+                                        class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium"
+                                        [ngClass]="{
+                                            'bg-green-500/10 text-green-600':
+                                                rol.id_status === 1,
+                                            'bg-warn-500/10 text-warn-600':
+                                                rol.id_status !== 1
+                                        }"
+                                    >
+                                        {{ getRolEstadoTexto(rol) }}
+                                    </span>
+                                </td>
+                            </ng-container>
+
+                            <!-- Acciones -->
+                            <ng-container matColumnDef="acciones">
+                                <th
+                                    mat-header-cell
+                                    *matHeaderCellDef
+                                    class="w-32 text-right"
+                                >
+                                    Acciones
+                                </th>
+                                <td
+                                    mat-cell
+                                    *matCellDef="let rol"
+                                    class="text-right"
+                                >
+                                    <button
+                                        mat-icon-button
+                                        matTooltip="Editar rol"
+                                        (click)="editarRol(rol)"
+                                    >
+                                        <mat-icon
+                                            svgIcon="heroicons_outline:pencil-square"
+                                        ></mat-icon>
+                                    </button>
+
+                                    <button
+                                        mat-icon-button
+                                        color="warn"
+                                        matTooltip="Eliminar rol"
+                                        (click)="eliminarRol(rol)"
+                                    >
+                                        <mat-icon
+                                            svgIcon="heroicons_outline:trash"
+                                        ></mat-icon>
+                                    </button>
+                                </td>
+                            </ng-container>
+
+                            <tr
+                                mat-header-row
+                                *matHeaderRowDef="displayedRolesColumns"
+                            ></tr>
+                            <tr
+                                mat-row
+                                *matRowDef="
+                                    let row;
+                                    columns: displayedRolesColumns;
+                                    trackBy: trackByRol
+                                "
+                            ></tr>
+                        </table>
+
+                        <mat-paginator
+                            #rolesPaginator
+                            [length]="rolesDataSource?.data?.length || 0"
+                            [pageSize]="5"
+                            [pageSizeOptions]="[5, 10, 25]"
+                            showFirstLastButtons
+                            class="border-t bg-card"
+                        >
+                        </mat-paginator>
+                    </div>
+
+                    <!-- Mensaje vacío -->
+                    <div
+                        class="mt-4 rounded-2xl border border-dashed border-secondary/40 p-6 text-center text-sm text-secondary"
+                        *ngIf="rolesDataSource?.data?.length === 0"
+                    >
+                        No hay roles configurados todavía. Crea tu primer rol
+                        para comenzar a asignar permisos.
+                    </div>
+                </div>
+            </mat-tab>
+
+            <!-- TAB PERMISOS -->
+            <mat-tab label="Permisos">
+                <div
+                    class="mt-6 flex flex-col gap-4 rounded-2xl bg-card p-6 shadow"
+                >
+                    <!-- Barra de acciones -->
+                    <div
+                        class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                        <div class="flex flex-col">
+                            <div class="text-lg font-semibold leading-6">
+                                Catálogo de permisos
+                            </div>
+                            <div class="text-xs text-secondary">
+                                Cada permiso representa una acción específica
+                                dentro de la plataforma.
+                            </div>
+                        </div>
+
+                        <div
+                            class="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:justify-end"
+                        >
+                            <!-- Buscador -->
+                            <mat-form-field
+                                class="sm:w-64"
+                                appearance="outline"
+                            >
+                                <mat-label>Buscar permiso</mat-label>
+                                <input
+                                    matInput
+                                    type="search"
+                                    (input)="
+                                        onPermisosSearchChange(
+                                            $any($event.target).value
+                                        )
+                                    "
+                                    placeholder="CREAR_EVALUACION, VER_REPORTE..."
+                                />
+                                <button
+                                    mat-icon-button
+                                    matSuffix
+                                    aria-label="Borrar búsqueda"
+                                >
+                                    <mat-icon
+                                        svgIcon="heroicons_outline:magnifying-glass"
+                                    ></mat-icon>
+                                </button>
+                            </mat-form-field>
+
+                            <button
+                                mat-flat-button
+                                color="primary"
+                                (click)="crearPermiso()"
+                            >
+                                <mat-icon
+                                    class="icon-size-5"
+                                    svgIcon="heroicons_outline:plus"
+                                ></mat-icon>
+                                <span class="ml-2">Nuevo permiso</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tabla de permisos -->
+                    <div class="mt-4 overflow-hidden rounded-2xl border">
+                        <table
+                            mat-table
+                            [dataSource]="permisosDataSource"
+                            matSort
+                            #permisosSort="matSort"
+                            class="w-full bg-card"
+                        >
+                            <!-- Nombre -->
+                            <ng-container matColumnDef="nombre">
+                                <th
+                                    mat-header-cell
+                                    *matHeaderCellDef
+                                    mat-sort-header
+                                >
+                                    Código
+                                </th>
+                                <td
+                                    mat-cell
+                                    *matCellDef="let permiso"
+                                    class="font-mono text-xs uppercase"
+                                >
+                                    {{ permiso.nombre }}
+                                </td>
+                            </ng-container>
+
+                            <!-- Descripción -->
+                            <ng-container matColumnDef="descripcion">
+                                <th
+                                    mat-header-cell
+                                    *matHeaderCellDef
+                                    class="w-2/5"
+                                >
+                                    Descripción
+                                </th>
+                                <td
+                                    mat-cell
+                                    *matCellDef="let permiso"
+                                    class="text-sm text-secondary"
+                                >
+                                    {{
+                                        permiso.descripcion ||
+                                            'Sin descripción asignada'
+                                    }}
+                                </td>
+                            </ng-container>
+
+                            <!-- Estado -->
+                            <ng-container matColumnDef="estado">
+                                <th
+                                    mat-header-cell
+                                    *matHeaderCellDef
+                                    class="w-24 text-center"
+                                >
+                                    Estado
+                                </th>
+                                <td
+                                    mat-cell
+                                    *matCellDef="let permiso"
+                                    class="text-center"
+                                >
+                                    <span
+                                        class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium"
+                                        [ngClass]="{
+                                            'bg-green-500/10 text-green-600':
+                                                permiso.id_status === 1,
+                                            'bg-warn-500/10 text-warn-600':
+                                                permiso.id_status !== 1
+                                        }"
+                                    >
+                                        {{ getPermisoEstadoTexto(permiso) }}
+                                    </span>
+                                </td>
+                            </ng-container>
+
+                            <!-- Acciones -->
+                            <ng-container matColumnDef="acciones">
+                                <th
+                                    mat-header-cell
+                                    *matHeaderCellDef
+                                    class="w-32 text-right"
+                                >
+                                    Acciones
+                                </th>
+                                <td
+                                    mat-cell
+                                    *matCellDef="let permiso"
+                                    class="text-right"
+                                >
+                                    <button
+                                        mat-icon-button
+                                        matTooltip="Editar permiso"
+                                        (click)="editarPermiso(permiso)"
+                                    >
+                                        <mat-icon
+                                            svgIcon="heroicons_outline:pencil-square"
+                                        ></mat-icon>
+                                    </button>
+
+                                    <button
+                                        mat-icon-button
+                                        color="warn"
+                                        matTooltip="Eliminar permiso"
+                                        (click)="eliminarPermiso(permiso)"
+                                    >
+                                        <mat-icon
+                                            svgIcon="heroicons_outline:trash"
+                                        ></mat-icon>
+                                    </button>
+                                </td>
+                            </ng-container>
+
+                            <tr
+                                mat-header-row
+                                *matHeaderRowDef="displayedPermisosColumns"
+                            ></tr>
+                            <tr
+                                mat-row
+                                *matRowDef="
+                                    let row;
+                                    columns: displayedPermisosColumns;
+                                    trackBy: trackByPermiso
+                                "
+                            ></tr>
+                        </table>
+
+                        <mat-paginator
+                            #permisosPaginator
+                            [length]="permisosDataSource?.data?.length || 0"
+                            [pageSize]="5"
+                            [pageSizeOptions]="[5, 10, 25]"
+                            showFirstLastButtons
+                            class="border-t bg-card"
+                        >
+                        </mat-paginator>
+                    </div>
+
+                    <div
+                        class="mt-4 rounded-2xl border border-dashed border-secondary/40 p-6 text-center text-sm text-secondary"
+                        *ngIf="permisosDataSource?.data?.length === 0"
+                    >
+                        No hay permisos configurados todavía. Crea el catálogo
+                        base de permisos que se usarán en los roles.
+                    </div>
+                </div>
+            </mat-tab>
+
+            <!-- TAB MAPA ROL-PERMISO -->
+            <mat-tab label="Mapa de permisos por rol">
+                <div
+                    class="mt-6 flex flex-col gap-4 rounded-2xl bg-card p-6 shadow"
+                >
+                    <div
+                        class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between"
+                    >
+                        <div class="flex flex-col">
+                            <div class="text-lg font-semibold leading-6">
+                                Mapa de permisos por rol
+                            </div>
+                            <div class="text-xs text-secondary">
+                                Activa o desactiva permisos para cada rol.
+                            </div>
+                        </div>
+
+                        <div
+                            class="flex flex-col gap-3 md:flex-row md:items-center"
+                        >
+                            <mat-form-field
+                                appearance="outline"
+                                class="min-w-[220px]"
+                            >
+                                <mat-label>Rol a configurar</mat-label>
+                                <mat-select
+                                    [value]="selectedRolIdForMap"
+                                    (selectionChange)="
+                                        onRolMapChange($event.value)
+                                    "
+                                >
+                                    <mat-option
+                                        *ngFor="
+                                            let rol of roles;
+                                            trackBy: trackByRol
+                                        "
+                                        [value]="rol.id_rol"
+                                    >
+                                        {{ rol.nombre_rol }}
+                                    </mat-option>
+                                </mat-select>
+                            </mat-form-field>
+
+                            <div
+                                class="rounded-2xl border border-dashed border-secondary/40 px-4 py-2 text-xs text-secondary"
+                            >
+                                Selecciona un rol y marca los permisos que debe
+                                tener en la plataforma.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 overflow-hidden rounded-2xl border">
+                        <table class="w-full border-collapse bg-card">
+                            <thead class="border-b bg-default">
+                                <tr>
+                                    <th
+                                        class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-secondary"
+                                    >
+                                        Permiso
+                                    </th>
+                                    <th
+                                        class="hidden px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-secondary sm:table-cell"
+                                    >
+                                        Descripción
+                                    </th>
+                                    <th
+                                        class="w-32 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-secondary"
+                                    >
+                                        Asignado
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr
+                                    *ngFor="
+                                        let permiso of permisos;
+                                        trackBy: trackByPermiso
+                                    "
+                                    class="border-b last:border-0 hover:bg-hover"
+                                >
+                                    <td class="px-4 py-2.5 align-middle">
+                                        <div
+                                            class="flex flex-col text-xs sm:text-sm"
+                                        >
+                                            <span
+                                                class="font-mono text-xs uppercase"
+                                            >
+                                                {{ permiso.nombre }}
+                                            </span>
+                                            <span
+                                                class="mt-1 text-[11px] text-secondary sm:hidden"
+                                            >
+                                                {{
+                                                    permiso.descripcion ||
+                                                        'Sin descripción'
+                                                }}
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td
+                                        class="hidden px-4 py-2.5 text-sm text-secondary sm:table-cell"
+                                    >
+                                        {{
+                                            permiso.descripcion ||
+                                                'Sin descripción registrada'
+                                        }}
+                                    </td>
+                                    <td
+                                        class="px-4 py-2.5 text-center align-middle"
+                                    >
+                                        <mat-checkbox
+                                            color="primary"
+                                            [checked]="
+                                                isPermisoAsignadoToSelectedRol(
+                                                    permiso.id_permiso
+                                                )
+                                            "
+                                            (change)="
+                                                togglePermisoForSelectedRol(
+                                                    permiso.id_permiso
+                                                )
+                                            "
+                                        >
+                                        </mat-checkbox>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div
+                        class="mt-4 flex flex-col gap-2 rounded-2xl border border-dashed border-secondary/40 p-4 text-xs text-secondary"
+                    >
+                        <div class="font-medium">
+                            Sugerencias de configuración:
+                        </div>
+                        <ul class="ml-4 list-disc space-y-1">
+                            <li>
+                                Evita crear roles con todos los permisos; usa
+                                el rol Administrador sólo para configuración.
+                            </li>
+                            <li>
+                                Da al rol "Evaluado" únicamente el permiso
+                                RESPONDER_EVALUACION.
+                            </li>
+                            <li>
+                                Documenta las combinaciones de permisos
+                                aprobadas por la dirección del fondo.
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </mat-tab>
+        </mat-tab-group>
     </div>
 </div>

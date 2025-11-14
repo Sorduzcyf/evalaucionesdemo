@@ -1,212 +1,194 @@
-import { CdkScrollable } from '@angular/cdk/scrolling';
-import { DOCUMENT, NgClass } from '@angular/common';
+/* eslint-disable */
 import {
     ChangeDetectionStrategy,
     ChangeDetectorRef,
     Component,
-    ElementRef,
-    Inject,
     OnDestroy,
     OnInit,
-    ViewChild,
     ViewEncapsulation,
 } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { CommonModule } from '@angular/common';
+import { RouterLink, ActivatedRoute } from '@angular/router';
+
 import { MatSidenavModule } from '@angular/material/sidenav';
-import { MatTabGroup, MatTabsModule } from '@angular/material/tabs';
-import { RouterLink } from '@angular/router';
-import { FuseFindByKeyPipe } from '@fuse/pipes/find-by-key/find-by-key.pipe';
-import { FuseMediaWatcherService } from '@fuse/services/media-watcher';
-import { AcademyService } from 'app/modules/admin/apps/academy/academy.service';
-import { Category, Course } from 'app/modules/admin/apps/academy/academy.types';
+import { MatIconModule } from '@angular/material/icon';
+import { MatButtonModule } from '@angular/material/button';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatExpansionModule } from '@angular/material/expansion';
+import { MatCardModule } from '@angular/material/card';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+
+
+
 import { Subject, takeUntil } from 'rxjs';
 
+import {
+    EvaluationModel,
+    EvaluationSection,
+    PreguntasPorSeccion,
+    CompetenciaItem,
+    AsignacionDemoItem,
+} from '../academy-builder.types';
+import { EvaluationBuilderService } from '../academy-builder.service';
+
 @Component({
-    selector: 'academy-details',
+    selector: 'evaluation-details',
+    standalone: true,
     templateUrl: './details.component.html',
+    styleUrls: ['./details.component.scss'],
     encapsulation: ViewEncapsulation.None,
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
-        MatSidenavModule,
+        CommonModule,
         RouterLink,
+        MatSidenavModule,
         MatIconModule,
-        NgClass,
         MatButtonModule,
         MatProgressBarModule,
-        CdkScrollable,
-        MatTabsModule,
-        FuseFindByKeyPipe,
+        MatCheckboxModule,
+        MatFormFieldModule,
+        MatInputModule,
+        MatChipsModule,
+        MatExpansionModule,
+        MatCardModule,
+        FormsModule,
+        ReactiveFormsModule,
     ],
 })
-export class AcademyDetailsComponent implements OnInit, OnDestroy {
-    @ViewChild('courseSteps', { static: true }) courseSteps: MatTabGroup;
-    categories: Category[];
-    course: Course;
-    currentStep: number = 0;
-    drawerMode: 'over' | 'side' = 'side';
-    drawerOpened: boolean = true;
+export class EvaluationDetailsComponent implements OnInit, OnDestroy {
+    // Datos de la evaluación
+    evaluation: EvaluationModel | null = null;
+    sections: EvaluationSection[] = [];
+
+    // Formularios simples para el demo
+    evaluationForm = {
+        nombre: '',
+        entidad: '',
+        fechaInicio: '',
+        fechaCierre: '',
+        anonima: true,
+    };
+
+    // Paso actual
+    currentStep = 0;
+
+    // Listas auxiliares (mock por ahora, luego DataSnap)
+    competenciasDisponibles: CompetenciaItem[] = [];
+    selectedCompetenciasIds: number[] = [];
+
+    sectionsPreguntas: PreguntasPorSeccion[] = [];
+    asignacionDemo: AsignacionDemoItem[] = [];
+
+    // Layout del drawer (podrías luego enlazar con mediaWatcher)
+    drawerMode: 'side' | 'over' = 'side';
+    drawerOpened = true;
+
+    // Para desuscribir
     private _unsubscribeAll: Subject<any> = new Subject<any>();
 
-    /**
-     * Constructor
-     */
     constructor(
-        @Inject(DOCUMENT) private _document: Document,
-        private _academyService: AcademyService,
-        private _changeDetectorRef: ChangeDetectorRef,
-        private _elementRef: ElementRef,
-        private _fuseMediaWatcherService: FuseMediaWatcherService
+        private _builderService: EvaluationBuilderService,
+        private _route: ActivatedRoute,
+        private _cdr: ChangeDetectorRef
     ) {}
 
-    // -----------------------------------------------------------------------------------------------------
-    // @ Lifecycle hooks
-    // -----------------------------------------------------------------------------------------------------
+    // Valor numérico de la barra de progreso
+    get progressValue(): number {
+        if (!this.sections || this.sections.length === 0) {
+            return 0;
+        }
+        return ((this.currentStep + 1) / this.sections.length) * 100;
+    }
 
-    /**
-     * On init
-     */
+    // -------------------------------------------------------------------------
+    // CICLO DE VIDA
+    // -------------------------------------------------------------------------
     ngOnInit(): void {
-        // Get the categories
-        this._academyService.categories$
+        // 1. Tomar el ID de la ruta
+        const idFromRoute = Number(
+            this._route.snapshot.paramMap.get('id') ?? 1
+        );
+
+        // 2. Obtener la evaluación simulada desde el servicio
+        this._builderService
+            .getEvaluationById(idFromRoute)
             .pipe(takeUntil(this._unsubscribeAll))
-            .subscribe((categories: Category[]) => {
-                // Get the categories
-                this.categories = categories;
+            .subscribe((evalData) => {
+                this.evaluation = evalData;
+                this.sections = evalData.sections;
 
-                // Mark for check
-                this._changeDetectorRef.markForCheck();
-            });
+                // Llenar formulario de demo
+                this.evaluationForm.nombre = evalData.title;
+                this.evaluationForm.entidad = evalData.entidad ?? '';
+                this.evaluationForm.fechaInicio =
+                    evalData.fechaInicio ?? '';
+                this.evaluationForm.fechaCierre =
+                    evalData.fechaCierre ?? '';
+                this.evaluationForm.anonima = !!evalData.anonima;
 
-        // Get the course
-        this._academyService.course$
-            .pipe(takeUntil(this._unsubscribeAll))
-            .subscribe((course: Course) => {
-                // Get the course
-                this.course = course;
+                // Datos de apoyo (mock)
+                this.competenciasDisponibles =
+                    this._builderService.getCompetenciasMock();
+                this.sectionsPreguntas =
+                    this._builderService.getPreguntasMock();
+                this.asignacionDemo =
+                    this._builderService.getAsignacionDemoMock();
 
-                // Go to step
-                this.goToStep(course.progress.currentStep);
-
-                // Mark for check
-                this._changeDetectorRef.markForCheck();
-            });
-
-        // Subscribe to media changes
-        this._fuseMediaWatcherService.onMediaChange$
-            .pipe(takeUntil(this._unsubscribeAll))
-            .subscribe(({ matchingAliases }) => {
-                // Set the drawerMode and drawerOpened
-                if (matchingAliases.includes('lg')) {
-                    this.drawerMode = 'side';
-                    this.drawerOpened = true;
-                } else {
-                    this.drawerMode = 'over';
-                    this.drawerOpened = false;
-                }
-
-                // Mark for check
-                this._changeDetectorRef.markForCheck();
+                this._cdr.markForCheck();
             });
     }
 
-    /**
-     * On destroy
-     */
     ngOnDestroy(): void {
-        // Unsubscribe from all subscriptions
         this._unsubscribeAll.next(null);
         this._unsubscribeAll.complete();
     }
 
-    // -----------------------------------------------------------------------------------------------------
-    // @ Public methods
-    // -----------------------------------------------------------------------------------------------------
-
-    /**
-     * Go to given step
-     *
-     * @param step
-     */
+    // -------------------------------------------------------------------------
+    // NAVEGACIÓN ENTRE PASOS
+    // -------------------------------------------------------------------------
     goToStep(step: number): void {
-        // Set the current step
+        if (!this.sections || step < 0 || step >= this.sections.length) {
+            return;
+        }
         this.currentStep = step;
-
-        // Go to the step
-        this.courseSteps.selectedIndex = this.currentStep;
-
-        // Mark for check
-        this._changeDetectorRef.markForCheck();
+        this._builderService.updateStep(step);
+        this._cdr.markForCheck();
     }
 
-    /**
-     * Go to previous step
-     */
     goToPreviousStep(): void {
-        // Return if we already on the first step
         if (this.currentStep === 0) {
             return;
         }
-
-        // Go to step
         this.goToStep(this.currentStep - 1);
-
-        // Scroll the current step selector from sidenav into view
-        this._scrollCurrentStepElementIntoView();
     }
 
-    /**
-     * Go to next step
-     */
     goToNextStep(): void {
-        // Return if we already on the last step
-        if (this.currentStep === this.course.totalSteps - 1) {
+        if (!this.sections) {
             return;
         }
-
-        // Go to step
+        if (this.currentStep >= this.sections.length - 1) {
+            return;
+        }
         this.goToStep(this.currentStep + 1);
-
-        // Scroll the current step selector from sidenav into view
-        this._scrollCurrentStepElementIntoView();
     }
 
-    /**
-     * Track by function for ngFor loops
-     *
-     * @param index
-     * @param item
-     */
-    trackByFn(index: number, item: any): any {
-        return item.id || index;
-    }
-
-    // -----------------------------------------------------------------------------------------------------
-    // @ Private methods
-    // -----------------------------------------------------------------------------------------------------
-
-    /**
-     * Scrolls the current step element from
-     * sidenav into the view. This only happens when
-     * previous/next buttons pressed as we don't want
-     * to change the scroll position of the sidebar
-     * when the user actually clicks around the sidebar.
-     *
-     * @private
-     */
-    private _scrollCurrentStepElementIntoView(): void {
-        // Wrap everything into setTimeout so we can make sure that the 'current-step' class points to correct element
-        setTimeout(() => {
-            // Get the current step element and scroll it into view
-            const currentStepElement =
-                this._document.getElementsByClassName('current-step')[0];
-            if (currentStepElement) {
-                currentStepElement.scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'start',
-                });
-            }
+    // -------------------------------------------------------------------------
+    // ACCIONES DEMO
+    // -------------------------------------------------------------------------
+    guardarEvaluacionDemo(): void {
+        console.log('🎯 Datos a enviar a DataSnap (demo):', {
+            evaluationForm: this.evaluationForm,
+            selectedCompetenciasIds: this.selectedCompetenciasIds,
+            sectionsPreguntas: this.sectionsPreguntas,
+            asignacionDemo: this.asignacionDemo,
         });
+
+        // Aquí, más adelante:
+        // this._builderService.guardarEvaluacion(this.evaluationForm, ...)
+        //   .subscribe(...)
     }
 }

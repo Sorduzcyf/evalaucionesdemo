@@ -1,0 +1,114 @@
+<div class="p-6">
+    <h2 class="text-2xl font-bold mb-4">Asignación de Evaluadores</h2>
+
+    <!-- CREAR EVALUADO -->
+    <div class="mb-10 border rounded p-4 shadow">
+        <h3 class="font-semibold text-lg mb-3">Registrar Evaluado</h3>
+
+        <form [formGroup]="formEval" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="font-semibold">Seleccione Usuario</label>
+                <select class="w-full p-2 border rounded" formControlName="id_evaluado">
+                    <option *ngFor="let u of usuarios" [value]="u.id_usuario">
+                        {{ u.nombre }} – {{ u.correo }}
+                    </option>
+                </select>
+            </div>
+        </form>
+
+        <button
+            class="mt-4 px-4 py-2 bg-primary text-white rounded"
+            (click)="createEvaluado()">
+            Crear Evaluado
+        </button>
+    </div>
+
+    <!-- LISTA DE EVALUADOS -->
+    <div class="mb-10 border rounded p-4 shadow">
+        <h3 class="font-semibold text-lg mb-3">Evaluados Registrados</h3>
+
+        <table class="w-full bg-white border rounded shadow">
+            <thead class="bg-gray-100">
+                <tr>
+                    <th class="p-2">Evaluado</th>
+                    <th class="p-2">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr *ngFor="let ev of evaluados" class="border-t">
+                   <td class="p-2">
+                     {{ getEvaluadoNombre(ev.id_evaluado) }}
+                    </td>
+
+                    <td class="p-2 flex gap-2">
+                        <button class="px-3 py-1 bg-green-600 text-white rounded"
+                                (click)="seleccionarEvaluado(ev.id_asignacionevaluado)">
+                            Seleccionar
+                        </button>
+
+                        <button class="px-3 py-1 bg-red-500 text-white rounded"
+                                (click)="deleteEvaluado(ev.id_asignacionevaluado)">
+                            Eliminar
+                        </button>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- ASIGNAR EVALUADORES -->
+    <div class="border rounded p-4 shadow" *ngIf="selectedEvalId">
+        <h3 class="font-semibold text-lg mb-3">Asignar Evaluador</h3>
+
+        <form [formGroup]="formAsign" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="font-semibold">Seleccione Evaluador</label>
+                <select class="w-full p-2 border rounded" formControlName="id_evaluador">
+                    <option *ngFor="let u of usuarios" [value]="u.id_usuario">
+                        {{ u.nombre }} – {{ u.correo }}
+                    </option>
+                </select>
+            </div>
+        </form>
+
+        <button
+            class="mt-4 px-4 py-2 bg-primary text-white rounded"
+            (click)="asignarEvaluador()">
+            Asignar Evaluador
+        </button>
+    </div>
+
+    <!-- LISTA DE ASIGNACIONES -->
+    <div class="mt-10 border rounded p-4 shadow">
+        <h3 class="font-semibold text-lg mb-3">Asignaciones Realizadas</h3>
+
+        <table class="w-full bg-white border rounded shadow">
+            <thead class="bg-gray-100">
+                <tr>
+                    <th class="p-2">Evaluado</th>
+                    <th class="p-2">Evaluador</th>
+                    <th class="p-2">Fecha</th>
+                    <th class="p-2">Acciones</th>
+                </tr>
+            </thead>
+           <tbody>
+    <tr *ngFor="let a of asignaciones" class="border-t">
+        <td class="p-2">
+            {{ getEvaluadoNombre(a.id_evaluado) }}
+        </td>
+        <td class="p-2">
+            {{ getEvaluadorNombre(a.id_evaluador) }}
+        </td>
+        <td class="p-2">{{ a.fecha_asignacion }}</td>
+
+        <td class="p-2 flex gap-2">
+            <button class="px-3 py-1 bg-red-500 text-white rounded"
+                    (click)="deleteAsignacion(a.id_asignacion)">
+                Eliminar
+            </button>
+        </td>
+    </tr>
+</tbody>
+</table>
+</div>
+</div>
